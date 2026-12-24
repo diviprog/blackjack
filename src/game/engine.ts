@@ -1,6 +1,6 @@
 import { buildShoe, hiLo, shuffle, type Card } from './cards';
 import { handTotal, isBlackjack, isPair } from './hand';
-import type { Move } from './strategy';
+import { basicStrategy, type Move } from './strategy';
 
 export type Phase = 'bet' | 'dealing' | 'player' | 'dealer' | 'settled' | 'over';
 
@@ -9,6 +9,14 @@ export interface PlayerHand {
   bet: number; // dollars
   done: boolean;
   fromSplit: boolean;
+}
+
+export type SeatKind = 'mine' | 'app' | 'empty';
+
+/** One of the five places at the table. Hands the app plays have a bet of 0. */
+export interface Seat {
+  kind: SeatKind;
+  hands: PlayerHand[]; // two after a split
 }
 
 export interface GameState {
@@ -20,19 +28,20 @@ export interface GameState {
   runningCount: number; // face-up cards since the last shuffle
   bankroll: number; // changes only when a round settles
   phase: Phase;
-  hands: PlayerHand[];
-  active: number; // index into hands during 'player'
+  seats: Seat[]; // seats 1 to 5; seat 1 is on the player's right and is dealt first
+  active: { seat: number; hand: number } | null; // set during 'player'
   dealer: Card[]; // dealer[1] is the hole card
   holeRevealed: boolean;
-  hadPlayerPhase: boolean; // true once this round reached 'player'
   justShuffled: boolean; // true for the round that follows a reshuffle
-  lastNet: number | null; // dollars won or lost in the round just settled
+  lastNet: number | null; // dollars won or lost over all his hands in the round just settled
 }
 
 const BET_UNITS = [1, 2, 4, 8];
 const RESHUFFLE_AT = 0.75;
 
-type Opts = { decks: 4 | 6 | 8; unit: number; bankroll: number };
+const ONLY_HIM: SeatKind[] = ['empty', 'empty', 'mine', 'empty', 'empty'];
+
+type Opts = { decks: 4 | 6 | 8; unit: number; bankroll: number; kinds?: SeatKind[] };
 
 export function newGame(opts: Opts & { seed: number }): GameState {
   return { ...gameFromShoe(opts, shuffle(buildShoe(opts.decks), opts.seed)), seed: opts.seed };
@@ -49,11 +58,10 @@ export function gameFromShoe(opts: Opts, shoe: Card[]): GameState {
     runningCount: 0,
     bankroll: opts.bankroll,
     phase: 'bet',
-    hands: [],
-    active: 0,
+    seats: (opts.kinds ?? ONLY_HIM).map((kind) => ({ kind, hands: [] })),
+    active: null,
     dealer: [],
     holeRevealed: false,
-    hadPlayerPhase: false,
     justShuffled: false,
     lastNet: null,
   };
@@ -63,20 +71,33 @@ export function cardsLeft(s: GameState): number {
   return s.shoe.length - s.pos;
 }
 
-/** Bankroll not already tied up in this round's bets. */
-function available(s: GameState): number {
-  return s.bankroll - s.hands.reduce((sum, hand) => sum + hand.bet, 0);
+/** Changes who sits where. Only possible between rounds. */
+export function setSeats(s: GameState, kinds: SeatKind[]): GameState {
+  if (s.phase !== 'bet') return s;
+  return { ...s, seats: kinds.map((kind) => ({ kind, hands: [] })) };
 }
 
+/** Bankroll not already tied up in this round's bets. */
+function available(s: GameState): number {
+  const bets = s.seats.flatMap((seat) => seat.hands).map((hand) => hand.bet);
+  return s.bankroll - bets.reduce((sum, bet) => sum + bet, 0);
+}
+
+/** Puts `units` on each of his seats and starts the deal. */
 export function placeBet(s: GameState, units: number): GameState {
   if (s.phase !== 'bet' || !BET_UNITS.includes(units)) return s;
   const bet = units * s.unit;
-  if (bet > s.bankroll) return s;
+  if (bet * s.seats.filter((seat) => seat.kind === 'mine').length > s.bankroll) return s;
   return {
     ...s,
     phase: 'dealing',
-    hands: [{ cards: [], bet, done: false, fromSplit: false }],
-    active: 0,
+    seats: s.seats.map((seat) => ({
+      ...seat,
+      hands:
+        seat.kind === 'empty'
+          ? []
+          : [{ cards: [], bet: seat.kind === 'mine' ? bet : 0, done: false, fromSplit: false }],
+    })),
   };
 }
 
@@ -89,12 +110,25 @@ function draw(s: GameState, faceUp: boolean): { card: Card; s: GameState } {
   };
 }
 
-function dealToHand(s: GameState, index: number): GameState {
+function setHand(
+  s: GameState,
+  seat: number,
+  hand: number,
+  change: Partial<PlayerHand>,
+): GameState {
+  return {
+    ...s,
+    seats: s.seats.map((st, i) =>
+      i === seat
+        ? { ...st, hands: st.hands.map((hd, j) => (j === hand ? { ...hd, ...change } : hd)) }
+        : st,
+    ),
+  };
+}
+
+function dealToHand(s: GameState, seat: number, hand: number): GameState {
   const { card, s: next } = draw(s, true);
-  const hands = next.hands.map((hand, i) =>
-    i === index ? { ...hand, cards: [...hand.cards, card] } : hand,
-  );
-  return { ...next, hands };
+  return setHand(next, seat, hand, { cards: [...s.seats[seat].hands[hand].cards, card] });
 }
 
 function dealToDealer(s: GameState, faceUp: boolean): GameState {
@@ -102,33 +136,60 @@ function dealToDealer(s: GameState, faceUp: boolean): GameState {
   return { ...next, dealer: [...next.dealer, card] };
 }
 
-function setHand(s: GameState, index: number, change: Partial<PlayerHand>): GameState {
-  return { ...s, hands: s.hands.map((hand, i) => (i === index ? { ...hand, ...change } : hand)) };
+/** A blackjack from the deal; 21 on a split hand is not one. */
+function isNatural(hand: PlayerHand): boolean {
+  return !hand.fromSplit && isBlackjack(hand.cards);
 }
 
-function hasNatural(s: GameState): boolean {
-  return s.hands.length === 1 && !s.hands[0].fromSplit && isBlackjack(s.hands[0].cards);
+function isBust(hand: PlayerHand): boolean {
+  return handTotal(hand.cards).total > 21;
 }
 
+/** True when the active hand was just split and is waiting for its second card. */
+export function needsCard(s: GameState): boolean {
+  if (s.phase !== 'player' || !s.active) return false;
+  return s.seats[s.active.seat].hands[s.active.hand].cards.length === 1;
+}
+
+/** The next automatic step. It turns or draws exactly one card. */
 export function advance(s: GameState): GameState {
   if (s.phase === 'dealing') return advanceDeal(s);
   if (s.phase === 'dealer') return advanceDealer(s);
+  if (needsCard(s)) return fillSplitHand(s);
   return s;
 }
 
 function advanceDeal(s: GameState): GameState {
-  const dealt = s.hands[0].cards.length + s.dealer.length;
-  if (dealt === 0 || dealt === 2) return dealToHand(s, 0);
-  if (dealt === 1) return dealToDealer(s, true);
+  const pass = s.dealer.length; // the dealer is last in each of the two passes
+  const seat = s.seats.findIndex((st) => st.hands.length > 0 && st.hands[0].cards.length === pass);
+  if (seat >= 0) return dealToHand(s, seat, 0);
+  if (pass === 0) return dealToDealer(s, true);
   const next = dealToDealer(s, false);
-  // The dealer peeks: a blackjack on either side ends the round before the player acts.
-  if (isBlackjack(next.dealer) || hasNatural(next)) return { ...next, phase: 'dealer' };
-  return { ...next, phase: 'player', hadPlayerPhase: true };
+  // The dealer peeks: a dealer blackjack ends the round before anyone acts.
+  if (isBlackjack(next.dealer)) return { ...next, phase: 'dealer' };
+  return moveOn({
+    ...next,
+    phase: 'player',
+    seats: next.seats.map((st) => ({
+      ...st,
+      hands: st.hands.map((hand) => ({ ...hand, done: isNatural(hand) })),
+    })),
+  });
+}
+
+function fillSplitHand(s: GameState): GameState {
+  const { seat, hand } = s.active!;
+  const next = dealToHand(s, seat, hand);
+  const { cards } = next.seats[seat].hands[hand];
+  // Split aces get one card each and no further decisions.
+  const done = cards[0].rank === 'A' || handTotal(cards).total === 21;
+  return done ? moveOn(setHand(next, seat, hand, { done: true })) : next;
 }
 
 function dealerMustDraw(s: GameState): boolean {
-  if (isBlackjack(s.dealer) || hasNatural(s)) return false;
-  if (s.hands.every((hand) => handTotal(hand.cards).total > 21)) return false;
+  if (isBlackjack(s.dealer)) return false;
+  const hands = s.seats.flatMap((seat) => seat.hands);
+  if (hands.every((hand) => isBust(hand) || isNatural(hand))) return false;
   const { total, soft } = handTotal(s.dealer);
   return total < 17 || (total === 17 && soft);
 }
@@ -147,84 +208,99 @@ function advanceDealer(s: GameState): GameState {
   return dealerMustDraw(next) ? next : settle(next);
 }
 
+export type Outcome = 'won' | 'lost' | 'push' | 'blackjack' | 'bust';
+
+function result(hand: PlayerHand, dealerCards: Card[]): Outcome {
+  if (isBust(hand)) return 'bust';
+  if (isNatural(hand)) return isBlackjack(dealerCards) ? 'push' : 'blackjack';
+  if (isBlackjack(dealerCards)) return 'lost';
+  const total = handTotal(hand.cards).total;
+  const dealer = handTotal(dealerCards).total;
+  if (dealer > 21 || total > dealer) return 'won';
+  return total < dealer ? 'lost' : 'push';
+}
+
+const PAYS: Record<Outcome, number> = { won: 1, lost: -1, push: 0, blackjack: 1.5, bust: -1 };
+
 function settle(s: GameState): GameState {
-  const dealer = handTotal(s.dealer).total;
-  const dealerNatural = isBlackjack(s.dealer);
-  const playerNatural = hasNatural(s);
-  let net = 0;
-  for (const hand of s.hands) {
-    const total = handTotal(hand.cards).total;
-    if (total > 21) net -= hand.bet;
-    else if (playerNatural) net += dealerNatural ? 0 : hand.bet * 1.5;
-    else if (dealerNatural) net -= hand.bet;
-    else if (dealer > 21 || total > dealer) net += hand.bet;
-    else if (total < dealer) net -= hand.bet;
-  }
+  const net = s.seats
+    .flatMap((seat) => seat.hands)
+    .reduce((sum, hand) => sum + hand.bet * PAYS[result(hand, s.dealer)], 0);
   return { ...s, bankroll: s.bankroll + net, lastNet: net, phase: 'settled' };
 }
 
+/** How a hand came out: a bust shows at once, anything else when the round settles. */
+export function outcome(s: GameState, seat: number, hand: number): Outcome | null {
+  const hd = s.seats[seat].hands[hand];
+  if (!hd || hd.cards.length === 0) return null;
+  return isBust(hd) || s.phase === 'settled' ? result(hd, s.dealer) : null;
+}
+
 export function legalMoves(s: GameState): Move[] {
-  if (s.phase !== 'player') return [];
-  const hand = s.hands[s.active];
+  if (s.phase !== 'player' || !s.active || needsCard(s)) return [];
+  const seat = s.seats[s.active.seat];
+  const hand = seat.hands[s.active.hand];
   const moves: Move[] = ['hit', 'stand'];
   const canAfford = available(s) >= hand.bet;
   if (hand.cards.length === 2 && canAfford) moves.push('double');
-  if (s.hands.length === 1 && isPair(hand.cards) && canAfford) moves.push('split');
+  if (seat.hands.length === 1 && isPair(hand.cards) && canAfford) moves.push('split');
   return moves;
 }
 
-export function act(s: GameState, move: Move): GameState {
-  if (!legalMoves(s).includes(move)) return s;
-  const i = s.active;
-  let next = s;
-  if (move === 'stand') {
-    next = setHand(s, i, { done: true });
-  } else if (move === 'hit') {
-    next = dealToHand(s, i);
-    if (handTotal(next.hands[i].cards).total >= 21) next = setHand(next, i, { done: true });
-  } else if (move === 'double') {
-    next = dealToHand(setHand(s, i, { bet: s.hands[i].bet * 2 }), i);
-    next = setHand(next, i, { done: true });
-  } else {
-    const [first, second] = s.hands[0].cards;
-    const half = { bet: s.hands[0].bet, done: false, fromSplit: true };
-    next = { ...s, hands: [{ ...half, cards: [first] }, { ...half, cards: [second] }] };
-    next = dealToHand(next, 0);
-    if (first.rank === 'A') {
-      // Split aces get one card each and no further decisions.
-      next = dealToHand(next, 1);
-      next = setHand(setHand(next, 0, { done: true }), 1, { done: true });
-    } else if (handTotal(next.hands[0].cards).total === 21) {
-      next = setHand(next, 0, { done: true });
-    }
-  }
-  return moveOn(next);
+/** The basic strategy move for the active hand, given what it may do. */
+export function chartMove(s: GameState): Move {
+  const { seat, hand } = s.active!;
+  const legal = legalMoves(s);
+  return basicStrategy(s.seats[seat].hands[hand].cards, s.dealer[0].rank, {
+    double: legal.includes('double'),
+    split: legal.includes('split'),
+  });
 }
 
-/** Moves to the next unfinished hand, or to the dealer when every hand is done. */
-function moveOn(s: GameState): GameState {
-  let next = s;
-  while (next.hands[next.active].done) {
-    const i = next.active + 1;
-    if (i >= next.hands.length) return { ...next, phase: 'dealer' };
-    next = { ...next, active: i };
-    if (next.hands[i].cards.length === 1) {
-      next = dealToHand(next, i);
-      if (handTotal(next.hands[i].cards).total === 21) next = setHand(next, i, { done: true });
-    }
+/** Plays a move for the active hand. It draws at most one card; see `needsCard` for splits. */
+export function act(s: GameState, move: Move): GameState {
+  if (!legalMoves(s).includes(move)) return s;
+  const { seat, hand } = s.active!;
+  const current = s.seats[seat].hands[hand];
+  if (move === 'split') {
+    const half = { bet: current.bet, done: false, fromSplit: true };
+    const hands = current.cards.map((card) => ({ ...half, cards: [card] }));
+    return { ...s, seats: s.seats.map((st, i) => (i === seat ? { ...st, hands } : st)) };
   }
-  return next;
+  let next = s;
+  if (move === 'double') next = setHand(next, seat, hand, { bet: current.bet * 2 });
+  if (move !== 'stand') next = dealToHand(next, seat, hand);
+  const stillPlaying =
+    move === 'hit' && handTotal(next.seats[seat].hands[hand].cards).total < 21;
+  return stillPlaying ? next : moveOn(setHand(next, seat, hand, { done: true }));
+}
+
+/** Makes the first unfinished hand active, or passes to the dealer when there is none. */
+function moveOn(s: GameState): GameState {
+  for (let seat = 0; seat < s.seats.length; seat++) {
+    const hand = s.seats[seat].hands.findIndex((hd) => !hd.done);
+    if (hand >= 0) return { ...s, active: { seat, hand } };
+  }
+  return { ...s, active: null, phase: 'dealer' };
+}
+
+/** Whether this step finished the last hand still to play, among his seats or all of them. */
+export function turnJustEnded(prev: GameState, next: GameState, who: 'mine' | 'all'): boolean {
+  const unfinished = (s: GameState) =>
+    s.seats.some(
+      (seat) => (who === 'all' || seat.kind === 'mine') && seat.hands.some((hand) => !hand.done),
+    );
+  return prev.phase === 'player' && unfinished(prev) && !unfinished(next);
 }
 
 export function nextRound(s: GameState): GameState {
   if (s.phase !== 'settled') return s;
   let next: GameState = {
     ...s,
-    hands: [],
-    active: 0,
+    seats: s.seats.map((seat) => ({ ...seat, hands: [] })),
+    active: null,
     dealer: [],
     holeRevealed: false,
-    hadPlayerPhase: false,
     justShuffled: false,
     phase: s.bankroll < s.unit ? 'over' : 'bet',
   };

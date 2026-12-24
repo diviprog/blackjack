@@ -4,10 +4,13 @@ import {
   act,
   advance,
   cardsLeft,
+  chartMove,
   legalMoves,
+  needsCard,
   newGame,
   nextRound,
   placeBet,
+  turnJustEnded,
   type GameState,
 } from '../game/engine';
 import {
@@ -17,7 +20,7 @@ import {
   type CheckRecord,
   type SessionLog,
 } from '../game/session';
-import { basicStrategy, type Move } from '../game/strategy';
+import type { Move } from '../game/strategy';
 import type { Settings } from '../storage';
 import { PACE_MS } from './format';
 
@@ -52,14 +55,6 @@ const SETTLED_PAUSE_MS = 600;
 /** A second tap this soon after a move is treated as an accidental double tap. */
 const DOUBLE_TAP_MS = 300;
 
-function correctMove(g: GameState): Move {
-  const legal = legalMoves(g);
-  return basicStrategy(g.hands[g.active].cards, g.dealer[0].rank, {
-    double: legal.includes('double'),
-    split: legal.includes('split'),
-  });
-}
-
 /**
  * Drives one session: deals on a timer, records decisions and bets, and
  * opens count checks on the planned rounds.
@@ -90,6 +85,7 @@ export function useTrainer(
   const log = useRef<SessionLog>({ decisions: [], bets: [], checks: [] });
   const decisionStart = useRef(0);
   const lastMoveAt = useRef(0);
+  const turnEnded = useRef(false); // whether he had a turn this round and finished it
   const finished = useRef(false);
 
   const queueCheck = useCallback(() => {
@@ -112,10 +108,11 @@ export function useTrainer(
       gameRef.current = next;
       setGame(next);
       if (next.phase === 'player') decisionStart.current = performance.now();
-      if (prev.phase === 'player' && next.phase === 'dealer') {
+      if (turnJustEnded(prev, next, 'mine')) {
+        turnEnded.current = true;
         if (checkDue(plan.current, 'afterPlayer', true)) queueCheck();
       } else if (prev.phase !== 'settled' && next.phase === 'settled') {
-        if (checkDue(plan.current, 'roundEnd', next.hadPlayerPhase)) queueCheck();
+        if (checkDue(plan.current, 'roundEnd', turnEnded.current)) queueCheck();
       }
     },
     [queueCheck],
@@ -126,6 +123,7 @@ export function useTrainer(
       const next = placeBet(gameRef.current, units);
       if (next === gameRef.current) return;
       plan.current = tickRound(plan.current);
+      turnEnded.current = false;
       commit(next);
     },
     [commit],
@@ -161,9 +159,12 @@ export function useTrainer(
         step = () => commit(advance(gameRef.current));
         break;
       case 'player':
-        if (settings.step !== 1) return;
+        if (settings.step !== 1 && !needsCard(game)) return;
         delay = pace;
-        step = () => commit(act(gameRef.current, correctMove(gameRef.current)));
+        step = () => {
+          const g = gameRef.current;
+          commit(needsCard(g) ? advance(g) : act(g, chartMove(g)));
+        };
         break;
       case 'settled':
         delay = pace + SETTLED_PAUSE_MS;
@@ -209,9 +210,10 @@ export function useTrainer(
       const now = performance.now();
       if (now - lastMoveAt.current < DOUBLE_TAP_MS) return;
       lastMoveAt.current = now;
-      const correct = correctMove(g);
+      const correct = chartMove(g);
+      const { seat, hand } = g.active!;
       log.current.decisions.push({
-        cards: g.hands[g.active].cards,
+        cards: g.seats[seat].hands[hand].cards,
         dealerUp: g.dealer[0].rank,
         chosen: m,
         correct,

@@ -40,6 +40,7 @@ interface Props {
 export default function TableScreen({ settings, onFinish }: Props) {
   const t = useTrainer(settings, onFinish);
   const g = t.game;
+  const hands = g.seats[2].hands;
   const dealt = g.pos / g.shoe.length;
   const betting = settings.step === 3 && g.phase === 'bet';
   const shuffling = g.justShuffled && (g.phase === 'bet' || g.phase === 'dealing');
@@ -81,12 +82,12 @@ export default function TableScreen({ settings, onFinish }: Props) {
           </div>
         </div>
 
-        <div className={g.hands.length > 1 ? 'row split' : 'row'}>
+        <div className={hands.length > 1 ? 'row split' : 'row'}>
           <h2>You</h2>
-          {g.hands.map((hand, i) => (
+          {hands.map((hand, i) => (
             <div
               key={i}
-              className={g.phase === 'player' && i === g.active ? 'hand active' : 'hand'}
+              className={g.phase === 'player' && i === g.active?.hand ? 'hand active' : 'hand'}
             >
               <div className="cards">
                 {hand.cards.map((card, j) => (
