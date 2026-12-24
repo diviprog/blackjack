@@ -1,3 +1,7 @@
+import { DEFAULT_SETTINGS } from '../storage';
+import TableScreen from './TableScreen';
+import './app.css';
+
 export default function App() {
-  return <h1>Blackjack Count Trainer</h1>;
+  return <TableScreen settings={DEFAULT_SETTINGS} onFinish={() => {}} />;
 }

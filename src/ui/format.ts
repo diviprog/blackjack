@@ -1,0 +1,17 @@
+export const PACE_MS = { slow: 1000, medium: 600, fast: 300 } as const;
+
+/** 1040 -> "$1,040", 1007.5 -> "$1,007.50", -15 -> "-$15". */
+export function money(n: number): string {
+  const abs = Math.abs(n);
+  const digits = Number.isInteger(abs) ? 0 : 2;
+  const text = abs.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return (n < 0 ? '-' : '') + '$' + text;
+}
+
+/** 3 -> "+3", 0 -> "0", -2 -> "-2". */
+export function signed(n: number): string {
+  return n > 0 ? '+' + n : String(n);
+}
