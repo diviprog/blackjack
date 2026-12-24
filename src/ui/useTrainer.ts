@@ -32,14 +32,14 @@ import {
 } from '../game/session';
 import type { Move } from '../game/strategy';
 import type { Settings } from '../storage';
-import { CLEAR_MS, PACE_MS } from './format';
+import { CLEAR_MS, LAND_MS, PACE_MS } from './format';
 import { reducedMotion } from './motion';
 
 export interface Trainer {
   game: GameState;
   /** Non-null while the count check is open; `result` is set once he has answered. */
   check: null | { result: CheckRecord | null };
-  /** For example "Basic strategy: Stand" after a wrong move, or why a seat was refused. */
+  /** For example "10,6 vs K: should have hit" after a wrong move, or why a seat was refused. */
   note: string | null;
   /** Step 3: whether this round's bet matched the ramp. */
   betMark: 'right' | 'wrong' | null;
@@ -62,20 +62,31 @@ export interface Trainer {
   end(): void;
 }
 
-const MOVE_NAME: Record<Move, string> = {
-  hit: 'Hit',
-  stand: 'Stand',
-  double: 'Double',
-  split: 'Split',
+const SHOULD_HAVE: Record<Move, string> = {
+  hit: 'hit',
+  stand: 'stood',
+  double: 'doubled',
+  split: 'split',
 };
 
 /** Extra time the finished round stays on the table so the last card can be read. */
 const SETTLED_PAUSE_MS = 600;
 /** A second tap this soon after a move is treated as an accidental double tap. */
 const DOUBLE_TAP_MS = 300;
+/**
+ * When a card finishes one of his hands (21, a bust, a double), his buttons stay off
+ * this long after it lands, so a tap meant for that hand cannot play the next one.
+ */
+const HAND_OVER_MS = 800;
 
 function isHisTurn(g: GameState): boolean {
   return g.active !== null && g.seats[g.active.seat].kind === 'mine';
+}
+
+/** Whether this step moved play on from one of his hands. */
+function finishedHisHand(prev: GameState, next: GameState): boolean {
+  if (!isHisTurn(prev)) return false;
+  return next.active?.seat !== prev.active!.seat || next.active.hand !== prev.active!.hand;
 }
 
 function myHands(g: GameState): number {
@@ -111,8 +122,8 @@ export function useTrainer(
   const [note, setNote] = useState<string | null>(null);
   const [betMark, setBetMark] = useState<Trainer['betMark']>(null);
   const [chartOpen, setChartOpen] = useState(false);
-  // A card is on its way, so his buttons wait.
-  const [cardMoving, setCardMoving] = useState(false);
+  // A card is on its way or has just finished a hand, so his buttons wait.
+  const [buttonsHeld, setButtonsHeld] = useState(false);
 
   // The refs hold the truth that timers and taps act on; state mirrors it for rendering.
   const gameRef = useRef(game);
@@ -122,8 +133,9 @@ export function useTrainer(
   const checkPendingRef = useRef(false);
   const chartOpenRef = useRef(false);
   const lookedUp = useRef(false); // his next decision this round comes after a look at the chart
-  const cardMovingRef = useRef(false);
-  const cardTimer = useRef(0);
+  const buttonsHeldRef = useRef(false);
+  const buttonsFreeAt = useRef(0);
+  const buttonTimer = useRef(0);
   const plan = useRef(planNextCheck(Math.random));
   const log = useRef<SessionLog>({ decisions: [], bets: [], checks: [] });
   const decisionStart = useRef(0);
@@ -131,7 +143,7 @@ export function useTrainer(
   const turnEnded = useRef(false); // whether he had a turn this round and finished it
   const finished = useRef(false);
 
-  useEffect(() => () => window.clearTimeout(cardTimer.current), []);
+  useEffect(() => () => window.clearTimeout(buttonTimer.current), []);
 
   const queueCheck = useCallback(() => {
     checkPendingRef.current = true;
@@ -153,15 +165,25 @@ export function useTrainer(
       gameRef.current = next;
       setGame(next);
       if (next.phase === 'player') decisionStart.current = performance.now();
-      if (next.pos > prev.pos && !reducedMotion()) {
-        cardMovingRef.current = true;
-        setCardMoving(true);
-        window.clearTimeout(cardTimer.current);
-        cardTimer.current = window.setTimeout(() => {
-          cardMovingRef.current = false;
-          setCardMoving(false);
-          decisionStart.current = performance.now();
-        }, CLEAR_MS[settings.pace]);
+      if (next.pos > prev.pos) {
+        const still = reducedMotion();
+        const wait = finishedHisHand(prev, next)
+          ? (still ? 0 : LAND_MS[settings.pace]) + HAND_OVER_MS
+          : still
+            ? 0
+            : CLEAR_MS[settings.pace];
+        const now = performance.now();
+        buttonsFreeAt.current = Math.max(buttonsFreeAt.current, now + wait);
+        if (buttonsFreeAt.current > now) {
+          buttonsHeldRef.current = true;
+          setButtonsHeld(true);
+          window.clearTimeout(buttonTimer.current);
+          buttonTimer.current = window.setTimeout(() => {
+            buttonsHeldRef.current = false;
+            setButtonsHeld(false);
+            decisionStart.current = performance.now();
+          }, buttonsFreeAt.current - now);
+        }
       }
       if (turnJustEnded(prev, next, settings.step === 1 ? 'all' : 'mine')) {
         turnEnded.current = true;
@@ -291,23 +313,27 @@ export function useTrainer(
       const g = gameRef.current;
       if (settings.step === 1 || !isHisTurn(g)) return;
       if (checkOpen.current || checkPendingRef.current || chartOpenRef.current) return;
-      if (cardMovingRef.current) return;
+      if (buttonsHeldRef.current) return;
       if (!legalMoves(g).includes(m)) return;
       const now = performance.now();
       if (now - lastMoveAt.current < DOUBLE_TAP_MS) return;
       lastMoveAt.current = now;
       const correct = chartMove(g);
       const { seat, hand } = g.active!;
+      const { cards } = g.seats[seat].hands[hand];
+      const dealerUp = g.dealer[0].rank;
       log.current.decisions.push({
-        cards: g.seats[seat].hands[hand].cards,
-        dealerUp: g.dealer[0].rank,
+        cards,
+        dealerUp,
         chosen: m,
         correct,
         ms: Math.round(now - decisionStart.current),
         lookedUp: lookedUp.current,
       });
       lookedUp.current = false;
-      setNote(m === correct ? null : 'Basic strategy: ' + MOVE_NAME[correct]);
+      // Names the hand, because by now the next one may be in play.
+      const ranks = cards.map((card) => card.rank).join(',');
+      setNote(m === correct ? null : `${ranks} vs ${dealerUp}: should have ${SHOULD_HAVE[correct]}`);
       commit(act(g, m));
     },
     [settings.step, commit],
@@ -368,7 +394,7 @@ export function useTrainer(
     check,
     note,
     betMark,
-    moves: settings.step !== 1 && !waiting && !cardMoving && isHisTurn(game) ? legalMoves(game) : [],
+    moves: settings.step !== 1 && !waiting && !buttonsHeld && isHisTurn(game) ? legalMoves(game) : [],
     canBet:
       settings.step === 3 && game.phase === 'bet' && !waiting
         ? [1, 2, 4, 8].filter((u) => u * game.unit * myHands(game) <= game.bankroll)

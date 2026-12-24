@@ -173,3 +173,12 @@ test('cards sliding to the tray are not read as on the table', async () => {
   await tick(350);
   expect(left()).toHaveLength(0);
 });
+
+test('holding Enter on a button does not press it over and over', async () => {
+  const t = setup([]);
+  await tick(1600);
+  const stand = t.button('Stand');
+  // fireEvent returns false when the browser's own action (the click) was prevented.
+  expect(fireEvent.keyDown(stand, { key: 'Enter' })).toBe(true);
+  expect(fireEvent.keyDown(stand, { key: 'Enter', repeat: true })).toBe(false);
+});

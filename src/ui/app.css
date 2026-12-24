@@ -83,7 +83,6 @@ button.quiet {
   width: 100%;
   max-width: 1100px;
   height: 100dvh;
-  max-height: 760px;
   margin: 0 auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
@@ -348,6 +347,14 @@ button.small {
 .end {
   grid-area: end;
   justify-self: center;
+}
+
+/* Beyond a sensible size the laptop table stops growing and sits in the middle of the window. */
+@media (min-width: 600px) and (min-height: 760px) {
+  .table {
+    height: 760px;
+    top: calc((100dvh - 760px) / 2);
+  }
 }
 
 /* A phone on its side: every bit of height goes to the felt. */

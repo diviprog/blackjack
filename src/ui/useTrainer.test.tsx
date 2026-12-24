@@ -234,3 +234,40 @@ test('the chart is refused just before a check, and the check still opens', asyn
   act(() => s.t().openChart());
   expect(s.t().chartOpen).toBe(false);
 });
+
+test('a correction names the hand it is about', async () => {
+  const s = setup(['10', '10', 'K', '6', '10', '8'], { step: 3 });
+  act(() => s.t().tapSeat(1));
+  act(() => s.t().bet(1));
+  await s.myTurn();
+  act(() => s.t().move('stand'));
+  expect(s.t().game.active).toEqual({ seat: 2, hand: 0 });
+  expect(s.t().note).toBe('10,6 vs K: should have hit');
+});
+
+test('after a hit makes 21, a reflex Stand does not play his next hand', async () => {
+  const s = setup(['5', '10', '10', '6', '10', '8', '10'], { step: 3 });
+  act(() => s.t().tapSeat(1));
+  act(() => s.t().bet(1));
+  await s.myTurn();
+  act(() => s.t().move('hit'));
+  await s.tick(700);
+  act(() => s.t().move('stand'));
+  expect(s.t().game.active).toEqual({ seat: 2, hand: 0 });
+  await s.tick(400);
+  expect(s.t().moves).toContain('stand');
+});
+
+test('the same pause holds when the next hand is the other half of a split', async () => {
+  const s = setup(['8', '6', '8', '10', '3', '10', '5']);
+  await s.myTurn();
+  act(() => s.t().move('split'));
+  await s.myTurn();
+  act(() => s.t().move('hit')); // 8,3,10
+  await s.tick(300); // the second half gets its card
+  await s.tick(400);
+  expect(s.t().game.seats[2].hands[1].cards).toHaveLength(2);
+  expect(s.t().moves).toEqual([]);
+  await s.tick(400);
+  expect(s.t().moves).toContain('stand');
+});

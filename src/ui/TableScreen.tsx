@@ -38,7 +38,12 @@ export default function TableScreen({ settings, onFinish }: Props) {
   // Laptop keys: H, S, D, P play and 1, 2, 4, 8 bet. The trainer ignores them when they do not apply.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat) {
+        // A held Enter would press the focused button again and again.
+        if (e.target instanceof HTMLButtonElement) e.preventDefault();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement) return;
       const played = MOVES.find((m) => m.key === e.key.toLowerCase());
       if (played) move(played.move);
