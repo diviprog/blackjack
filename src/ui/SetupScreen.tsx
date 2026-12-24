@@ -46,63 +46,66 @@ export default function SetupScreen({ onStart, onHistory }: Props) {
     <main className="page">
       <h1>Blackjack Count Trainer</h1>
 
-      <div className="field">
-        <span>Step</span>
-        <div className="choices stack">
-          {STEPS.map((s) => (
-            <button key={s.value} aria-pressed={step === s.value} onClick={() => setStep(s.value)}>
-              {s.label}
-            </button>
-          ))}
+      <div className="columns">
+        <div className="field">
+          <span>Step</span>
+          <div className="choices stack">
+            {STEPS.map((s) => (
+              <button key={s.value} aria-pressed={step === s.value} onClick={() => setStep(s.value)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="field">
-        <span>Decks</span>
-        <div className="choices">
-          {DECKS.map((d) => (
-            <button key={d} aria-pressed={decks === d} onClick={() => setDecks(d)}>
-              {d}
-            </button>
-          ))}
+        <div className="field">
+          <span>Decks</span>
+          <div className="choices">
+            {DECKS.map((d) => (
+              <button key={d} aria-pressed={decks === d} onClick={() => setDecks(d)}>
+                {d}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="field">
-        <span>Other players</span>
-        <div className="choices">
-          {OTHERS.map((n) => (
-            <button key={n} aria-pressed={others === n} onClick={() => setOthers(n)}>
-              {n}
-            </button>
-          ))}
+        <div className="field">
+          <span>Other players</span>
+          <div className="choices">
+            {OTHERS.map((n) => (
+              <button key={n} aria-pressed={others === n} onClick={() => setOthers(n)}>
+                {n}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="field">
-        <span>Dealing pace</span>
-        <div className="choices">
-          {PACES.map((p) => (
-            <button key={p.value} aria-pressed={pace === p.value} onClick={() => setPace(p.value)}>
-              {p.label}
-            </button>
-          ))}
+        <div className="field">
+          <span>Dealing pace</span>
+          <div className="choices">
+            {PACES.map((p) => (
+              <button key={p.value} aria-pressed={pace === p.value} onClick={() => setPace(p.value)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="field">
-        <label htmlFor="bankroll">Starting bankroll ($, paper money)</label>
-        <input
-          id="bankroll"
-          inputMode="decimal"
-          value={bankroll}
-          onChange={(e) => setBankroll(e.target.value)}
-        />
-      </div>
+        <div className="field">
+          <label htmlFor="bankroll">Starting bankroll ($, paper money)</label>
+          <input
+            id="bankroll"
+            inputMode="decimal"
+            value={bankroll}
+            onChange={(e) => setBankroll(e.target.value)}
+          />
+        </div>
 
-      <div className="field">
-        <label htmlFor="unit">Unit size ($, the table minimum)</label>
-        <input id="unit" inputMode="decimal" value={unit} onChange={(e) => setUnit(e.target.value)} />
+        <div className="field">
+          <label htmlFor="unit">Unit size ($, the table minimum)</label>
+          <input id="unit" inputMode="decimal" value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </div>
+
       </div>
 
       <p className="error" role="alert">

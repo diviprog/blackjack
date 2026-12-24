@@ -89,6 +89,7 @@ button.quiet {
     env(safe-area-inset-left);
   overflow: hidden;
   background: #17110d;
+  box-shadow: 0 0 0 100vmax #17110d; /* the same colour out to the window's edges */
 }
 
 .top {
@@ -604,4 +605,33 @@ td {
 th {
   color: var(--muted);
   font-weight: 400;
+}
+
+/* A laptop: use the width instead of one phone-sized column. */
+@media (min-width: 800px) {
+  .page {
+    max-width: 960px;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 32px;
+    align-items: start;
+  }
+
+  .page .actions {
+    max-width: 480px;
+  }
+
+  .chart {
+    max-width: 1040px;
+  }
+
+  .chart-sections {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
 }

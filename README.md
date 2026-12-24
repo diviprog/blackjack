@@ -13,11 +13,19 @@ It then opens full screen like an app and works offline. Your settings and histo
 
 ## The three steps
 
-1. **Watch and count.** The app plays the hand; you only keep the count.
-2. **Count and play.** You play the hand and keep the count.
+1. **Watch and count.** The app plays every hand; you only keep the count.
+2. **Count and play.** You play your hands and keep the count.
 3. **Count, play and bet.** You also size each bet from the true count.
 
-Every 3 to 8 hands the table is covered and you are asked for the running count.
+## At the table
+
+The table has five seats. Cards are dealt from your right to your left, then to the dealer. You start in the middle seat, and "Other players" on the setup screen fills 0 to 4 of the others. The app plays those by basic strategy.
+
+- **Play more hands (steps 2 and 3).** Tap a seat to sit there, up to three hands. Tap one of your seats to leave it. During a round the change waits for the next one.
+- **Strategy.** This button opens the basic strategy chart and pauses the game. A decision made after looking is not scored.
+- **Keyboard.** H, S, D and P hit, stand, double and split. 1, 2, 4 and 8 place a bet.
+
+Every 3 to 8 rounds the table is covered and you are asked for the running count.
 
 ## Table rules
 
