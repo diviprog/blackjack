@@ -19,12 +19,7 @@ body {
 }
 
 #root {
-  max-width: 480px;
   min-height: 100dvh;
-  margin: 0 auto;
-  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
-  display: flex;
-  flex-direction: column;
 }
 
 h1 {
@@ -76,179 +71,208 @@ button.quiet {
 /* Table */
 
 .table {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   position: relative;
+  display: grid;
+  grid-template:
+    'head' auto
+    'felt' minmax(0, 1fr)
+    'message' 24px
+    'buttons' auto
+    'end' auto / minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  max-width: 1100px;
+  height: 100dvh;
+  max-height: 760px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  overflow: hidden;
+  background: #17110d;
 }
 
 .top {
+  grid-area: head;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  font-size: 0.75rem;
+  padding: 4px 12px 0;
   color: var(--muted);
+  font-size: 0.85rem;
 }
 
-.top span {
-  display: block;
+.top strong {
+  color: var(--gold);
+  font-size: 1.05rem;
+}
+
+button.small {
+  min-height: 36px;
+  border-radius: 18px;
+  border-color: #e9c46a66;
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+
+.felt {
+  grid-area: felt;
+  position: relative;
+  overflow: hidden;
+  border: 6px solid #5a3420;
+  border-top-width: 4px;
+  background: radial-gradient(ellipse at 50% 5%, #1f806a, #0e5145 58%, #083029);
+  box-shadow: inset 0 0 18px #0008;
+}
+
+.felt-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.felt-print text {
+  fill: var(--gold);
+  font-family: Georgia, serif;
+  letter-spacing: 0.08em;
+  text-anchor: middle;
 }
 
 .shoe {
-  flex: 1;
-}
-
-.bar {
-  height: 8px;
-  margin-top: 4px;
-  border-radius: 4px;
-  background: #ffffff22;
-  overflow: hidden;
-}
-
-.bar div {
-  height: 100%;
-  background: var(--muted);
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #44444d, #141418);
+  color: #ccc;
+  font-size: 0.6rem;
 }
 
 .tray {
-  text-align: center;
-}
-
-.tray-box {
-  position: relative;
-  width: 44px;
-  height: 64px;
-  margin: 4px auto;
-  border: 1px solid var(--muted);
-  border-radius: 4px;
+  position: absolute;
+  z-index: 4;
+  border: 1px solid #c9d3cf;
+  border-radius: 3px;
+  background: #0006;
   overflow: hidden;
 }
 
 .tray-fill {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: #c0392b;
+  inset: auto 0 0;
+  background: #b1443a;
 }
 
-.tray-box i {
+.tray i {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid #ffffffaa;
+  border-top: 1px solid #fffc;
 }
 
-.bankroll {
-  flex: 1;
-  text-align: right;
+.seat-spot,
+.seat-spot:disabled {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #ffffff3d;
+  background: none;
+  opacity: 1;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
-.bankroll strong {
-  font-size: 1.25rem;
-  color: var(--ink);
+.seat.empty .seat-spot {
+  border-style: dashed;
 }
 
-.felt {
-  flex: 1;
-  background: var(--felt);
-  border-radius: 16px;
-  padding: 12px 16px;
-}
-
-.row {
-  min-height: 116px;
-  margin-bottom: 4px;
-}
-
-/* Two split hands share one line on a phone: their cards overlap. */
-.split .card {
-  align-items: flex-start;
-  padding-left: 6px;
-}
-
-.split .card + .card {
-  margin-left: -26px;
-  box-shadow: -2px 0 4px #00000055;
-}
-
-.split .hand {
-  margin-right: 4px;
-}
-
-.cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 72px;
-}
-
-.card {
-  width: 50px;
-  height: 72px;
-  border-radius: 6px;
-  background: #fff;
-  color: #1b1b1b;
-  font-size: 1.3rem;
-  font-weight: 700;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.1;
-}
-
-.card small {
-  font-size: 1.1rem;
-}
-
-.card.red {
-  color: #c0392b;
-}
-
-.card.back {
-  background: repeating-linear-gradient(45deg, #1d3557, #1d3557 6px, #274c77 6px, #274c77 12px);
-  border: 2px solid #fff;
-}
-
-.hand {
-  display: inline-block;
-  vertical-align: top;
-  margin-right: 12px;
-  padding: 4px;
-  border: 2px solid transparent;
-  border-radius: 10px;
-}
-
-.hand.active {
+.seat.mine .seat-spot {
   border-color: var(--gold);
 }
 
-.hand-info {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.8rem;
-  color: var(--muted);
+.seat.active .seat-spot {
+  border-color: #fff3c9;
+  box-shadow: 0 0 18px #ecc873cc;
 }
 
-.banner,
-.status,
-.note {
+.seat-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -100%);
+  padding: 1px 6px;
+  border-radius: 9px;
+  background: #0008;
+  color: #dfe9e3;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.seat.mine .seat-tag {
+  background: var(--gold);
+  color: #17110d;
+}
+
+/* The rank and suit share the strip that stays visible when the next card covers this one. */
+.card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: calc(var(--card-w) * 0.05) calc(var(--card-w) * 0.07);
+  border-radius: calc(var(--card-w) * 0.11);
+  background: #fffdf7;
+  box-shadow: 0 0 3px #0008;
+  color: #1b1b1b;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transition: transform 0.2s ease-out;
+  pointer-events: none;
+}
+
+.card small {
+  font-size: 0.95em;
+}
+
+.card.red {
+  color: #b8322a;
+}
+
+.card.back {
+  border: 2px solid #fffdf7;
+  background: repeating-linear-gradient(45deg, #1d3557 0 4px, #355f8d 4px 8px);
+}
+
+.message {
+  grid-area: message;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 0;
-  min-height: 1.5em;
-  text-align: center;
+  padding: 0 8px;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .banner {
   color: var(--gold);
-  font-size: 0.9rem;
 }
 
-.status {
-  font-weight: 700;
+.banner:empty {
+  display: none;
 }
 
 .good {
@@ -259,35 +283,153 @@ button.quiet {
   color: #ff8a80;
 }
 
-/* Stays in reach at the bottom of the screen however tall the table gets. */
-.controls {
-  position: sticky;
-  bottom: 0;
-  padding: 12px 0 calc(4px + env(safe-area-inset-bottom));
-  background: var(--felt-dark);
-  text-align: center;
-}
-
-.prompt {
-  margin: 0 0 8px;
-  color: var(--muted);
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .buttons {
+  grid-area: buttons;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin-bottom: 8px;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+
+.buttons p {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.end {
+  grid-area: end;
+  justify-self: center;
+}
+
+/* A phone on its side: every bit of height goes to the felt. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .table {
+    grid-template:
+      'head end' auto
+      'felt felt' minmax(0, 1fr)
+      'message message' 18px
+      'buttons buttons' auto / minmax(0, 1fr) auto;
+    gap: 2px;
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  .top {
+    justify-content: flex-start;
+    gap: 20px;
+  }
+
+  .buttons button,
+  .buttons p {
+    min-height: 44px;
+  }
+
+  button.small,
+  button.end {
+    min-height: 34px;
+  }
+}
+
+/* Strategy chart */
+
+.chart-veil {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: #000a;
+}
+
+.chart {
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 0 12px 12px;
+  border: 1px solid #e9c46a55;
+  border-radius: 14px;
+  background: #1b1410;
+}
+
+.chart header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  background: #1b1410;
+}
+
+.chart header h2 {
+  margin: 0;
+  color: var(--gold);
+}
+
+.chart header button {
+  min-height: 40px;
+}
+
+.chart-key {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chart table {
+  table-layout: fixed;
+  margin-bottom: 10px;
+  font-size: 0.75rem;
+}
+
+.chart th,
+.chart td {
+  padding: 3px 0;
+  border: 1px solid #1b1410;
+  color: var(--ink);
+  text-align: center;
+}
+
+.chart th:first-child {
+  width: 22%;
+  text-align: left;
+}
+
+.chart .hit {
+  background: #a63c33;
+}
+
+.chart .stand {
+  background: #2e7d55;
+}
+
+.chart .double {
+  background: #2d5f9a;
+}
+
+.chart .double-stand {
+  background: #5a4a9c;
+}
+
+.chart .split {
+  background: #8a6414;
 }
 
 /* Count check */
 
 .cover {
-  position: absolute;
+  position: fixed;
+  z-index: 90;
   inset: 0;
   background: var(--felt-dark);
   display: flex;
@@ -327,7 +469,9 @@ button.quiet {
 /* Setup, summary, history */
 
 .page {
-  padding-bottom: 24px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));
 }
 
 .field {
