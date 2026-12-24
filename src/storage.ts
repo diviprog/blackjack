@@ -1,8 +1,10 @@
+import type { Others } from './game/seating';
 import type { Summary } from './game/session';
 
 export interface Settings {
   step: 1 | 2 | 3;
   decks: 4 | 6 | 8;
+  others: Others; // other players at the table
   pace: 'slow' | 'medium' | 'fast';
   bankroll: number;
   unit: number;
@@ -11,6 +13,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   step: 2,
   decks: 6,
+  others: 2,
   pace: 'medium',
   bankroll: 1000,
   unit: 10,
@@ -70,7 +73,10 @@ function isSettings(v: unknown): v is Settings {
 export function loadSettings(store?: Storage): Settings {
   const v = read(SETTINGS_KEY, store);
   if (!isSettings(v)) return DEFAULT_SETTINGS;
-  return { step: v.step, decks: v.decks, pace: v.pace, bankroll: v.bankroll, unit: v.unit };
+  // Settings saved before "Other players" existed do not have it.
+  const others = [0, 1, 2, 3, 4].includes(v.others) ? v.others : DEFAULT_SETTINGS.others;
+  const { step, decks, pace, bankroll, unit } = v;
+  return { step, decks, others, pace, bankroll, unit };
 }
 
 export function saveSettings(s: Settings, store?: Storage): void {

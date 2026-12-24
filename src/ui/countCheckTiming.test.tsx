@@ -31,7 +31,7 @@ function visibleCount(root: HTMLElement): { cards: number; count: number } {
 }
 
 test('someone who counts every card shown before the cover is always marked exactly right', async () => {
-  const settings: Settings = { step: 1, decks: 4, pace: 'fast', bankroll: 100000, unit: 10 };
+  const settings: Settings = { step: 1, decks: 4, others: 0, pace: 'fast', bankroll: 100000, unit: 10 };
   const { container } = render(<TableScreen settings={settings} onFinish={() => {}} />);
 
   // A perfect counter: adds up what is visible whenever the cover is not up.

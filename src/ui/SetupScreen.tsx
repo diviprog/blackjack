@@ -7,6 +7,7 @@ const STEPS: { value: Settings['step']; label: string }[] = [
   { value: 3, label: '3 Count, play and bet' },
 ];
 const DECKS: Settings['decks'][] = [4, 6, 8];
+const OTHERS: Settings['others'][] = [0, 1, 2, 3, 4];
 const PACES: { value: Settings['pace']; label: string }[] = [
   { value: 'slow', label: 'Slow' },
   { value: 'medium', label: 'Medium' },
@@ -26,6 +27,7 @@ export default function SetupScreen({ onStart, onHistory }: Props) {
   const [saved] = useState(loadSettings);
   const [step, setStep] = useState(saved.step);
   const [decks, setDecks] = useState(saved.decks);
+  const [others, setOthers] = useState(saved.others);
   const [pace, setPace] = useState(saved.pace);
   const [bankroll, setBankroll] = useState(String(saved.bankroll));
   const [unit, setUnit] = useState(String(saved.unit));
@@ -33,6 +35,7 @@ export default function SetupScreen({ onStart, onHistory }: Props) {
   const settings: Settings = {
     step,
     decks,
+    others,
     pace,
     bankroll: toNumber(bankroll),
     unit: toNumber(unit),
@@ -60,6 +63,17 @@ export default function SetupScreen({ onStart, onHistory }: Props) {
           {DECKS.map((d) => (
             <button key={d} aria-pressed={decks === d} onClick={() => setDecks(d)}>
               {d}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="field">
+        <span>Other players</span>
+        <div className="choices">
+          {OTHERS.map((n) => (
+            <button key={n} aria-pressed={others === n} onClick={() => setOthers(n)}>
+              {n}
             </button>
           ))}
         </div>

@@ -74,3 +74,12 @@ test('works without browser storage', () => {
   expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
   expect(() => addHistory(entry('2026-12-24T10:00:00Z'))).not.toThrow();
 });
+
+test('settings saved before "Other players" keep their values', () => {
+  const old = { step: 3, decks: 8, pace: 'fast', bankroll: 500, unit: 25 };
+  const load = (value: object) =>
+    loadSettings(memoryStore({ 'bjc.settings': JSON.stringify(value) }));
+  expect(load(old)).toEqual({ ...old, others: 2 });
+  expect(load({ ...old, others: 7 })).toEqual({ ...old, others: 2 });
+  expect(load({ ...old, others: 0 })).toEqual({ ...old, others: 0 });
+});
