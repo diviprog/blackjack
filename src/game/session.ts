@@ -7,6 +7,7 @@ export interface DecisionRecord {
   chosen: Move;
   correct: Move;
   ms: number;
+  lookedUp: boolean; // he opened the strategy chart first, so it is not scored
 }
 export interface BetRecord {
   trueCount: number;
@@ -31,6 +32,7 @@ export interface Summary {
   avgOff: number | null;
   decisionPct: number | null;
   avgDecisionMs: number | null;
+  lookedUp: number; // decisions left out of the two figures above; missing in old history
   betPct: number | null;
   endingBankroll: number;
 }
@@ -44,13 +46,15 @@ function mean(values: number[]): number | null {
 }
 
 export function summarize(log: SessionLog, endingBankroll: number): Summary {
-  const { checks, decisions, bets } = log;
+  const { checks, bets } = log;
+  const decisions = log.decisions.filter((d) => !d.lookedUp);
   return {
     checks: checks.length,
     checksExact: checks.filter((c) => c.said === c.actual).length,
     avgOff: mean(checks.map((c) => Math.abs(c.said - c.actual))),
     decisionPct: pct(decisions.filter((d) => d.chosen === d.correct).length, decisions.length),
     avgDecisionMs: mean(decisions.map((d) => d.ms)),
+    lookedUp: log.decisions.length - decisions.length,
     betPct: pct(bets.filter((b) => b.ok).length, bets.length),
     endingBankroll,
   };

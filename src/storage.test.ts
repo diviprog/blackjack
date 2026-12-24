@@ -27,6 +27,7 @@ function entry(date: string): HistoryEntry {
       avgOff: 0,
       decisionPct: 100,
       avgDecisionMs: 1000,
+      lookedUp: 0,
       betPct: null,
       endingBankroll: 1000,
     },

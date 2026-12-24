@@ -218,6 +218,7 @@ export function useTrainer(
         chosen: m,
         correct,
         ms: Math.round(now - decisionStart.current),
+        lookedUp: false,
       });
       setNote(m === correct ? null : 'Basic strategy: ' + MOVE_NAME[correct]);
       commit(act(g, m));

@@ -44,17 +44,57 @@ function column(dealerUp: Rank): number {
   return v === 11 ? 9 : v - 2;
 }
 
-function cell(cards: Card[], col: number, canSplit: boolean): string {
-  if (canSplit && isPair(cards)) return PAIRS[cardValue(cards[0].rank)][col];
+const ALWAYS_HIT = 'HHHHHHHHHH';
+const ALWAYS_STAND = 'SSSSSSSSSS';
+
+function hardRow(total: number): string {
+  if (total <= 8) return ALWAYS_HIT;
+  return total >= 17 ? ALWAYS_STAND : HARD[total];
+}
+
+function softRow(total: number): string {
+  if (total <= 12) return ALWAYS_HIT;
+  return total >= 20 ? ALWAYS_STAND : SOFT[total];
+}
+
+function rowFor(cards: Card[], canSplit: boolean): string {
+  if (canSplit && isPair(cards)) return PAIRS[cardValue(cards[0].rank)];
   const { total, soft } = handTotal(cards);
-  if (soft) {
-    if (total <= 12) return 'H';
-    if (total >= 20) return 'S';
-    return SOFT[total][col];
-  }
-  if (total <= 8) return 'H';
-  if (total >= 17) return 'S';
-  return HARD[total][col];
+  return soft ? softRow(total) : hardRow(total);
+}
+
+/** H hit, S stand, D double (else hit), d double (else stand), P split. */
+export type ChartCode = 'H' | 'S' | 'D' | 'd' | 'P';
+
+export interface ChartSection {
+  title: string;
+  rows: { label: string; codes: ChartCode[] }[]; // codes run over dealer 2..10, A
+}
+
+/** The whole chart, read from the same rows the app grades with. */
+export function strategyChart(): ChartSection[] {
+  const row = (label: string, codes: string) => ({ label, codes: [...codes] as ChartCode[] });
+  return [
+    {
+      title: 'Hard totals',
+      rows: [
+        row('8 or less', hardRow(8)),
+        ...[9, 10, 11, 12, 13, 14, 15, 16].map((total) => row(String(total), hardRow(total))),
+        row('17+', hardRow(17)),
+      ],
+    },
+    {
+      title: 'Soft totals',
+      rows: [2, 3, 4, 5, 6, 7, 8, 9].map((n) => row('A,' + n, softRow(11 + n))),
+    },
+    {
+      title: 'Pairs',
+      rows: [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((value) => {
+        const name = value === 11 ? 'A' : String(value);
+        return row(name + ',' + name, PAIRS[value]);
+      }),
+    },
+  ];
 }
 
 /** The basic strategy move for a hand, given which moves are available. */
@@ -63,7 +103,7 @@ export function basicStrategy(
   dealerUp: Rank,
   can: { double: boolean; split: boolean },
 ): Move {
-  const code = cell(cards, column(dealerUp), can.split);
+  const code = rowFor(cards, can.split)[column(dealerUp)];
   switch (code) {
     case 'P':
       return 'split';

@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function SummaryScreen({ step, log, summary, onAgain, onHistory }: Props) {
-  const missedMoves = log.decisions.filter((d) => d.chosen !== d.correct);
+  const missedMoves = log.decisions.filter((d) => !d.lookedUp && d.chosen !== d.correct);
   const missedBets = log.bets.filter((b) => !b.ok);
 
   return (
@@ -34,13 +34,14 @@ export default function SummaryScreen({ step, log, summary, onAgain, onHistory }
         <section className="panel">
           <h2>Decisions</h2>
           {summary.decisionPct === null || summary.avgDecisionMs === null ? (
-            <p>No decisions this session.</p>
+            <p>No scored decisions this session.</p>
           ) : (
             <p>
               {summary.decisionPct}% correct, {(summary.avgDecisionMs / 1000).toFixed(1)} seconds per
               decision on average
             </p>
           )}
+          {summary.lookedUp > 0 && <p>{summary.lookedUp} looked up, not scored</p>}
           {missedMoves.length > 0 && (
             <ul>
               {missedMoves.map((d, i) => (

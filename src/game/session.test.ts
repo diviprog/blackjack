@@ -5,6 +5,7 @@ import {
   summarize,
   tickRound,
   type CheckPlan,
+  type DecisionRecord,
   type SessionLog,
 } from './session';
 
@@ -16,8 +17,8 @@ test('summary numbers', () => {
       { said: 0, actual: -2 },
     ],
     decisions: [
-      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000 },
-      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000 },
+      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000, lookedUp: false },
+      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000, lookedUp: false },
     ],
     bets: [],
   };
@@ -27,6 +28,7 @@ test('summary numbers', () => {
     avgOff: 4 / 3,
     decisionPct: 50,
     avgDecisionMs: 1500,
+    lookedUp: 0,
     betPct: null,
     endingBankroll: 940,
   });
@@ -39,6 +41,7 @@ test('an empty session summarizes without dividing by zero', () => {
     avgOff: null,
     decisionPct: null,
     avgDecisionMs: null,
+    lookedUp: 0,
     betPct: null,
     endingBankroll: 1000,
   });
@@ -69,4 +72,28 @@ test('count input', () => {
   expect(parseCountInput('+4')).toBe(4);
   expect(parseCountInput(' 0 ')).toBe(0);
   for (const bad of ['', '-', '+', '3.5', 'abc', '1e2']) expect(parseCountInput(bad)).toBeNull();
+});
+
+const decision = (right: boolean, ms: number, lookedUp: boolean): DecisionRecord => ({
+  cards: [],
+  dealerUp: '6',
+  chosen: right ? 'stand' : 'hit',
+  correct: 'stand',
+  ms,
+  lookedUp,
+});
+
+test('looked-up decisions are not scored', () => {
+  const decisions = [
+    decision(true, 1000, false),
+    decision(false, 3000, false),
+    decision(false, 9000, true),
+  ];
+  const s = summarize({ checks: [], bets: [], decisions }, 1000);
+  expect(s).toMatchObject({ decisionPct: 50, avgDecisionMs: 2000, lookedUp: 1 });
+});
+
+test('only looked-up decisions leave nothing to score', () => {
+  const s = summarize({ checks: [], bets: [], decisions: [decision(true, 900, true)] }, 1000);
+  expect(s).toMatchObject({ decisionPct: null, avgDecisionMs: null, lookedUp: 1 });
 });

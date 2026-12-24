@@ -1,5 +1,5 @@
 import type { Card, Rank } from './cards';
-import { basicStrategy, type Move } from './strategy';
+import { basicStrategy, strategyChart, type Move } from './strategy';
 import { h } from './testHelpers';
 
 // The chart from the design doc. Each string is the row for dealer 2..10, A.
@@ -74,4 +74,26 @@ test('pairs play as totals when split is not allowed', () => {
   expect(basicStrategy(h('8', '8'), '10', noSplit)).toBe('hit');
   expect(basicStrategy(h('A', 'A'), '6', noSplit)).toBe('hit');
   expect(basicStrategy(h('9', '9'), '7', noSplit)).toBe('stand');
+});
+
+test('the chart lists every hand', () => {
+  const chart = strategyChart();
+  const labels = Object.fromEntries(chart.map((s) => [s.title, s.rows.map((r) => r.label)]));
+  expect(labels).toEqual({
+    'Hard totals': ['8 or less', '9', '10', '11', '12', '13', '14', '15', '16', '17+'],
+    'Soft totals': ['A,2', 'A,3', 'A,4', 'A,5', 'A,6', 'A,7', 'A,8', 'A,9'],
+    Pairs: ['A,A', '10,10', '9,9', '8,8', '7,7', '6,6', '5,5', '4,4', '3,3', '2,2'],
+  });
+  for (const row of chart.flatMap((s) => s.rows)) expect(row.codes).toHaveLength(10);
+});
+
+test('the chart shows the graded moves', () => {
+  const rows = strategyChart().flatMap((s) => s.rows);
+  const codes = (label: string) => rows.find((r) => r.label === label)!.codes.join('');
+  expect(codes('8 or less')).toBe('HHHHHHHHHH');
+  expect(codes('11')).toBe('DDDDDDDDDD');
+  expect(codes('17+')).toBe('SSSSSSSSSS');
+  expect(codes('A,7')).toBe('dddddSSHHH');
+  expect(codes('A,9')).toBe('SSSSSSSSSS');
+  expect(codes('9,9')).toBe('PPPPPSPPSS');
 });
