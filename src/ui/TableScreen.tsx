@@ -1,5 +1,4 @@
 import type { Card } from '../game/cards';
-import { handTotal } from '../game/hand';
 import type { SessionLog } from '../game/session';
 import type { Move } from '../game/strategy';
 import type { Settings } from '../storage';
@@ -40,7 +39,6 @@ interface Props {
 export default function TableScreen({ settings, onFinish }: Props) {
   const t = useTrainer(settings, onFinish);
   const g = t.game;
-  const hands = g.seats[2].hands;
   const dealt = g.pos / g.shoe.length;
   const betting = settings.step === 3 && g.phase === 'bet';
   const shuffling = g.justShuffled && (g.phase === 'bet' || g.phase === 'dealing');
@@ -82,25 +80,20 @@ export default function TableScreen({ settings, onFinish }: Props) {
           </div>
         </div>
 
-        <div className={hands.length > 1 ? 'row split' : 'row'}>
-          <h2>You</h2>
-          {hands.map((hand, i) => (
-            <div
-              key={i}
-              className={g.phase === 'player' && i === g.active?.hand ? 'hand active' : 'hand'}
-            >
-              <div className="cards">
+        {g.seats.map((seat, s) => (
+          <div key={s}>
+            <button disabled={!t.canTapSeats} onClick={() => t.tapSeat(s)}>
+              Seat {s + 1}
+            </button>
+            {seat.hands.map((hand, i) => (
+              <div key={i} className="cards">
                 {hand.cards.map((card, j) => (
                   <CardView key={j} card={card} />
                 ))}
               </div>
-              <span className="hand-info">
-                {hand.cards.length > 0 && handTotal(hand.cards).total > 21 ? 'Bust · ' : ''}
-                Bet {hand.bet / g.unit} {hand.bet / g.unit === 1 ? 'unit' : 'units'}
-              </span>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ))}
 
         <p className="status">
           {g.phase === 'settled' && g.lastNet !== null ? outcome(g.lastNet) : '\u00a0'}

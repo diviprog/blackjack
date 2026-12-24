@@ -30,16 +30,22 @@ function visibleCount(root: HTMLElement): { cards: number; count: number } {
   return { cards: root.querySelectorAll('.card').length, count };
 }
 
-test('someone who counts every card shown before the cover is always marked exactly right', async () => {
-  const settings: Settings = { step: 1, decks: 4, others: 0, pace: 'fast', bankroll: 100000, unit: 10 };
-  const { container } = render(<TableScreen settings={settings} onFinish={() => {}} />);
+test.each<{ step: 1 | 2; others: Settings['others']; join: number[] }>([
+  { step: 1, others: 0, join: [] },
+  { step: 1, others: 4, join: [] },
+  { step: 2, others: 4, join: [2, 4] },
+])('a perfect counter is always marked exactly right: %o', async ({ step, others, join }) => {
+  const settings: Settings = { step, others, decks: 4, pace: 'fast', bankroll: 100000, unit: 10 };
+  const { container, getByRole } = render(<TableScreen settings={settings} onFinish={() => {}} />);
+  await tick(10);
+  for (const seat of join) fireEvent.click(getByRole('button', { name: 'Seat ' + seat }));
 
   // A perfect counter: adds up what is visible whenever the cover is not up.
   let finishedRounds = 0;
   let thisRound = { cards: 0, count: 0 };
   const results: string[] = [];
 
-  for (let i = 0; i < 6000 && results.length < 12; i++) {
+  for (let i = 0; i < 40000 && results.length < 12; i++) {
     await tick(50);
     const input = container.querySelector<HTMLInputElement>('#count');
     if (input) {
@@ -59,11 +65,14 @@ test('someone who counts every card shown before the cover is always marked exac
       if (container.querySelector('.banner')!.textContent!.includes('Shuffling')) finishedRounds = 0;
     }
     thisRound = seen;
+    // In step 2 he always stands.
+    const stand = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Stand');
+    if (stand && !stand.disabled) fireEvent.click(stand);
   }
 
   expect(results).toHaveLength(12);
   expect(results.filter((r) => !r.includes('Exactly right'))).toEqual([]);
-});
+}, 60000);
 
 test('Continue ignores a tap that lands right after the result appears', async () => {
   const onContinue = vi.fn();

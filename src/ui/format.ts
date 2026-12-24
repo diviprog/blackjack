@@ -1,4 +1,8 @@
 export const PACE_MS = { slow: 1000, medium: 600, fast: 300 } as const;
+/** From a card leaving the shoe until it has landed. */
+export const LAND_MS = { slow: 400, medium: 300, fast: 140 } as const;
+/** From a card leaving the shoe until the dealer's arm is clear of the cards. */
+export const CLEAR_MS = { slow: 650, medium: 480, fast: 230 } as const;
 
 /** 1040 -> "$1,040", 1007.5 -> "$1,007.50", -15 -> "-$15". */
 export function money(n: number): string {
