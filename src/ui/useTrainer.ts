@@ -33,6 +33,7 @@ import {
 import type { Move } from '../game/strategy';
 import type { Settings } from '../storage';
 import { CLEAR_MS, PACE_MS } from './format';
+import { reducedMotion } from './motion';
 
 export interface Trainer {
   game: GameState;
@@ -152,7 +153,7 @@ export function useTrainer(
       gameRef.current = next;
       setGame(next);
       if (next.phase === 'player') decisionStart.current = performance.now();
-      if (next.pos > prev.pos) {
+      if (next.pos > prev.pos && !reducedMotion()) {
         cardMovingRef.current = true;
         setCardMoving(true);
         window.clearTimeout(cardTimer.current);

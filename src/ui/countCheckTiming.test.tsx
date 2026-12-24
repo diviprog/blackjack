@@ -22,12 +22,12 @@ const tick = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
 
 /** Hi-Lo total of the face-up cards currently on the table. */
 function visibleCount(root: HTMLElement): { cards: number; count: number } {
-  const cards = [...root.querySelectorAll('.card:not(.back)')];
+  const cards = [...root.querySelectorAll('.card:not(.back):not(.leaving)')];
   const count = cards.reduce((n, el) => {
     const rank = (el.childNodes[0].textContent ?? '') as Rank;
     return n + hiLo(rank);
   }, 0);
-  return { cards: root.querySelectorAll('.card').length, count };
+  return { cards: root.querySelectorAll('.card:not(.leaving)').length, count };
 }
 
 test.each<{ step: 1 | 2; others: Settings['others']; join: number[] }>([

@@ -18,6 +18,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
+  delete (Element.prototype as Partial<Element>).animate;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -111,4 +113,63 @@ test('results show on his seat, and a bust on any seat', async () => {
   press('s');
   await tick(400);
   expect(t.getByText('Won')).toBeTruthy();
+});
+
+/** jsdom has no animations, so record the calls instead. */
+function stubAnimate() {
+  const animate = vi.fn(() => ({ cancel() {} }) as Animation);
+  Element.prototype.animate = animate;
+  return animate;
+}
+
+test('each dealt card moves the card and the arm once', async () => {
+  const animate = stubAnimate();
+  const t = setup([]);
+  await tick(350);
+  expect(t.cards()).toBe(1);
+  expect(t.container.querySelector('.arm')).toBeTruthy();
+  expect(animate).toHaveBeenCalledTimes(2);
+});
+
+test('resizing mid-round moves the same cards and deals nothing again', async () => {
+  const animate = stubAnimate();
+  const t = setup([], { others: 2 });
+  await tick(1600);
+  const cards = () => [...t.container.querySelectorAll<HTMLElement>('.card')];
+  const before = cards();
+  const places = before.map((c) => c.style.transform);
+  const calls = animate.mock.calls.length;
+  vi.stubGlobal('innerWidth', 375);
+  fireEvent(window, new Event('resize'));
+  expect(cards()).toEqual(before);
+  expect(cards().map((c) => c.style.transform)).not.toEqual(places);
+  expect(animate).toHaveBeenCalledTimes(calls);
+});
+
+test('with reduced motion there is no arm and moves work at once', async () => {
+  const animate = stubAnimate();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  const t = setup(['5', '10', '4', '10', '2']);
+  await tick(1300);
+  expect(t.button('Hit').disabled).toBe(false);
+  press('h');
+  expect(t.cards()).toBe(5);
+  expect(t.button('Hit').disabled).toBe(false);
+  expect(t.container.querySelector('.arm')).toBeNull();
+  expect(animate).not.toHaveBeenCalled();
+});
+
+test('cards sliding to the tray are not read as on the table', async () => {
+  stubAnimate();
+  const t = setup([]);
+  await tick(1600);
+  press('s');
+  await tick(300); // hole card
+  const left = () => t.container.querySelectorAll('.card.leaving');
+  for (let i = 0; i < 40 && left().length === 0; i++) await tick(50);
+  expect(left()).toHaveLength(4);
+  left().forEach((c) => expect(c.getAttribute('aria-hidden')).toBe('true'));
+  expect(t.container.querySelectorAll('.card:not(.leaving)')).toHaveLength(0);
+  await tick(350);
+  expect(left()).toHaveLength(0);
 });

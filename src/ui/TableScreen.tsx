@@ -65,6 +65,7 @@ export default function TableScreen({ settings, onFinish }: Props) {
         canTapSeats={t.canTapSeats}
         onTapSeat={t.tapSeat}
         grown={hisTurn ? g.active : null}
+        pace={settings.pace}
       />
 
       <p className="message" role="status">

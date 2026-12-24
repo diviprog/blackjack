@@ -255,6 +255,46 @@ button.small {
   background: repeating-linear-gradient(45deg, #1d3557 0 4px, #355f8d 4px 8px);
 }
 
+/* The hole card keeps its back until the dealer's hand reaches it. */
+.card.turned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fffdf7;
+  border-radius: inherit;
+  background: repeating-linear-gradient(45deg, #1d3557 0 4px, #355f8d 4px 8px);
+  animation: turn-over 80ms var(--land) both;
+}
+
+@keyframes turn-over {
+  to {
+    visibility: hidden;
+  }
+}
+
+.arm {
+  position: absolute;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  width: 60px;
+  height: 700px;
+  transform-origin: 30px 0;
+  will-change: transform;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 5px #0007);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card.turned::after {
+    display: none;
+  }
+}
+
 .message {
   grid-area: message;
   display: flex;
