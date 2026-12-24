@@ -192,7 +192,7 @@ All **(my call)**; Devansh asked for a web app that is free to share.
 - A web app that runs entirely in the browser: TypeScript, React and Vite. No server.
 - Settings and session history are saved on the device in the browser's local storage.
 - Installable to a phone home screen and usable offline (web app manifest and service worker).
-- Hosted free on GitHub Pages, deployed from the repo by a GitHub Actions workflow on push to main. On a free GitHub plan this needs the repo to be public. **Open: Devansh to confirm a public repo, or pick a private repo with a different free host (Cloudflare Pages or Vercel).**
+- Hosted free on GitHub Pages, deployed from the repo by a GitHub Actions workflow on push to main. The repo (github.com/diviprog/blackjack) is public, confirmed by Devansh on 2026-12-24.
 - The game rules (shoe, dealing, hand totals, payouts, count, true count, strategy chart, bet grading) live in plain functions separate from the screens, and are unit tested. The shuffle takes a seed so tests can replay a known shoe.
 - Tests cover realistic cases only: the strategy chart against the tables above, count and true count on known card sequences, payouts for win, loss, push, blackjack, double and split.
 
