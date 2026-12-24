@@ -66,3 +66,11 @@ test('settings that cannot be played are rejected', () => {
   expect(settingsError({ ...DEFAULT_SETTINGS, bankroll: NaN })).toBe('Enter a bankroll.');
   expect(settingsError({ ...DEFAULT_SETTINGS, unit: NaN })).toBe('Enter a unit size.');
 });
+
+test('works without browser storage', () => {
+  // No store passed and no usable window.localStorage (blocked site data behaves the same).
+  expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  expect(loadHistory()).toEqual([]);
+  expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
+  expect(() => addHistory(entry('2026-12-24T10:00:00Z'))).not.toThrow();
+});

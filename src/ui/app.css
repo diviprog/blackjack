@@ -120,7 +120,7 @@ button.quiet {
 .tray-box {
   position: relative;
   width: 44px;
-  height: 96px;
+  height: 64px;
   margin: 4px auto;
   border: 1px solid var(--muted);
   border-radius: 4px;
@@ -160,8 +160,23 @@ button.quiet {
 }
 
 .row {
-  min-height: 132px;
-  margin-bottom: 8px;
+  min-height: 116px;
+  margin-bottom: 4px;
+}
+
+/* Two split hands share one line on a phone: their cards overlap. */
+.split .card {
+  align-items: flex-start;
+  padding-left: 6px;
+}
+
+.split .card + .card {
+  margin-left: -26px;
+  box-shadow: -2px 0 4px #00000055;
+}
+
+.split .hand {
+  margin-right: 4px;
 }
 
 .cards {
@@ -244,8 +259,12 @@ button.quiet {
   color: #ff8a80;
 }
 
+/* Stays in reach at the bottom of the screen however tall the table gets. */
 .controls {
-  padding: 12px 0;
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 calc(4px + env(safe-area-inset-bottom));
+  background: var(--felt-dark);
   text-align: center;
 }
 

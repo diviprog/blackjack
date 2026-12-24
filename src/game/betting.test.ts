@@ -16,3 +16,9 @@ test('acceptable bets allow for a half-deck estimate', () => {
   expect(acceptableUnits(-5, 104)).toEqual([1]);
   expect(acceptableUnits(3, 10)).toEqual([8]); // floor of half a deck, no divide by zero
 });
+
+test('the expected bet is capped at what the bankroll can cover', () => {
+  expect(acceptableUnits(8, 104, 2)).toEqual([2]); // true count +4 wants 8 units, only 2 affordable
+  expect(acceptableUnits(8, 104, 5)).toEqual([4]);
+  expect(acceptableUnits(0, 104, 2)).toEqual([1]);
+});

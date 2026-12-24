@@ -81,7 +81,7 @@ export default function TableScreen({ settings, onFinish }: Props) {
           </div>
         </div>
 
-        <div className="row">
+        <div className={g.hands.length > 1 ? 'row split' : 'row'}>
           <h2>You</h2>
           {g.hands.map((hand, i) => (
             <div

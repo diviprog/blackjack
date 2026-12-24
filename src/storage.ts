@@ -35,18 +35,20 @@ export function settingsError(s: Settings): string | null {
   return null;
 }
 
-function read(key: string, store: Storage): unknown {
+// `window.localStorage` itself throws when the browser blocks site data, so it
+// is only touched inside the try blocks below.
+function read(key: string, store?: Storage): unknown {
   try {
-    const raw = store.getItem(key);
+    const raw = (store ?? window.localStorage).getItem(key);
     return raw === null ? null : JSON.parse(raw);
   } catch {
     return null;
   }
 }
 
-function write(key: string, value: unknown, store: Storage): void {
+function write(key: string, value: unknown, store?: Storage): void {
   try {
-    store.setItem(key, JSON.stringify(value));
+    (store ?? window.localStorage).setItem(key, JSON.stringify(value));
   } catch {
     // Storage full or blocked: the app still works, it just will not remember.
   }
@@ -65,23 +67,23 @@ function isSettings(v: unknown): v is Settings {
   );
 }
 
-export function loadSettings(store: Storage = window.localStorage): Settings {
+export function loadSettings(store?: Storage): Settings {
   const v = read(SETTINGS_KEY, store);
   if (!isSettings(v)) return DEFAULT_SETTINGS;
   return { step: v.step, decks: v.decks, pace: v.pace, bankroll: v.bankroll, unit: v.unit };
 }
 
-export function saveSettings(s: Settings, store: Storage = window.localStorage): void {
+export function saveSettings(s: Settings, store?: Storage): void {
   write(SETTINGS_KEY, s, store);
 }
 
-export function loadHistory(store: Storage = window.localStorage): HistoryEntry[] {
+export function loadHistory(store?: Storage): HistoryEntry[] {
   const v = read(HISTORY_KEY, store);
   if (!Array.isArray(v)) return [];
   return v.filter((e) => typeof e === 'object' && e !== null && typeof e.summary === 'object' && e.summary !== null);
 }
 
 /** Adds a session to the front of the history. */
-export function addHistory(e: HistoryEntry, store: Storage = window.localStorage): void {
+export function addHistory(e: HistoryEntry, store?: Storage): void {
   write(HISTORY_KEY, [e, ...loadHistory(store)], store);
 }

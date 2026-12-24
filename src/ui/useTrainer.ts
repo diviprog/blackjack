@@ -77,24 +77,34 @@ export function useTrainer(
     }),
   );
   const [check, setCheck] = useState<Trainer['check']>(null);
+  // A check is due but the cover is held back so the card just dealt can be seen first.
+  const [checkPending, setCheckPending] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [betMark, setBetMark] = useState<Trainer['betMark']>(null);
 
   // The refs hold the truth that timers and taps act on; state mirrors it for rendering.
   const gameRef = useRef(game);
   const checkOpen = useRef(false);
+  const checkPendingRef = useRef(false);
   const plan = useRef(planNextCheck(Math.random));
   const log = useRef<SessionLog>({ decisions: [], bets: [], checks: [] });
   const decisionStart = useRef(0);
   const lastMoveAt = useRef(0);
   const finished = useRef(false);
 
+  const queueCheck = useCallback(() => {
+    checkPendingRef.current = true;
+    setCheckPending(true);
+  }, []);
+
   const openCheck = useCallback(() => {
+    checkPendingRef.current = false;
+    setCheckPending(false);
     checkOpen.current = true;
     setCheck({ result: null });
   }, []);
 
-  /** Applies a new game state and opens a count check if one is due at this moment. */
+  /** Applies a new game state and queues a count check if one is due at this moment. */
   const commit = useCallback(
     (next: GameState) => {
       const prev = gameRef.current;
@@ -103,12 +113,12 @@ export function useTrainer(
       setGame(next);
       if (next.phase === 'player') decisionStart.current = performance.now();
       if (prev.phase === 'player' && next.phase === 'dealer') {
-        if (checkDue(plan.current, 'afterPlayer', true)) openCheck();
+        if (checkDue(plan.current, 'afterPlayer', true)) queueCheck();
       } else if (prev.phase !== 'settled' && next.phase === 'settled') {
-        if (checkDue(plan.current, 'roundEnd', next.hadPlayerPhase)) openCheck();
+        if (checkDue(plan.current, 'roundEnd', next.hadPlayerPhase)) queueCheck();
       }
     },
-    [openCheck],
+    [queueCheck],
   );
 
   const startRound = useCallback(
@@ -131,6 +141,12 @@ export function useTrainer(
   useEffect(() => {
     if (check) return;
     const pace = PACE_MS[settings.pace];
+    if (checkPending) {
+      // Leave the table in view for a beat, then cover it. Nothing else moves meanwhile.
+      const wait = pace + (game.phase === 'settled' ? SETTLED_PAUSE_MS : 0);
+      const pendingId = window.setTimeout(openCheck, wait);
+      return () => window.clearTimeout(pendingId);
+    }
     let delay: number;
     let step: () => void;
     switch (game.phase) {
@@ -163,7 +179,7 @@ export function useTrainer(
     }
     const id = window.setTimeout(step, delay);
     return () => window.clearTimeout(id);
-  }, [game, check, settings.pace, settings.step, commit, startRound, finish]);
+  }, [game, check, checkPending, settings.pace, settings.step, commit, startRound, finish, openCheck]);
 
   const bet = useCallback(
     (units: number) => {
@@ -171,7 +187,7 @@ export function useTrainer(
       if (settings.step !== 3 || g.phase !== 'bet' || checkOpen.current) return;
       if (units * g.unit > g.bankroll) return;
       const left = cardsLeft(g);
-      const expected = acceptableUnits(g.runningCount, left);
+      const expected = acceptableUnits(g.runningCount, left, Math.floor(g.bankroll / g.unit));
       const ok = expected.includes(units);
       log.current.bets.push({
         trueCount: trueCount(g.runningCount, Math.max(left / 52, 0.5)),
@@ -188,7 +204,7 @@ export function useTrainer(
   const move = useCallback(
     (m: Move) => {
       const g = gameRef.current;
-      if (settings.step === 1 || checkOpen.current) return;
+      if (settings.step === 1 || checkOpen.current || checkPendingRef.current) return;
       if (!legalMoves(g).includes(m)) return;
       const now = performance.now();
       if (now - lastMoveAt.current < DOUBLE_TAP_MS) return;
@@ -221,7 +237,7 @@ export function useTrainer(
     setCheck(null);
   }, []);
 
-  const waiting = check !== null;
+  const waiting = check !== null || checkPending;
   return {
     game,
     check,
