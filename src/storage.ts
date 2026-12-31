@@ -1,5 +1,6 @@
 import type { Others } from './game/seating';
-import type { Summary } from './game/session';
+import type { Ratings } from './game/ratings';
+import type { SessionLog, Summary } from './game/session';
 
 export interface Settings {
   step: 1 | 2 | 3;
@@ -24,10 +25,14 @@ export interface HistoryEntry {
   step: 1 | 2 | 3;
   decks: 4 | 6 | 8;
   summary: Summary;
+  // Both are missing on sessions from before ratings; detail also goes from old sessions.
+  ratings?: Ratings;
+  log?: SessionLog;
 }
 
 const SETTINGS_KEY = 'bjc.settings';
 const HISTORY_KEY = 'bjc.history';
+const KEEP_DETAIL = 50;
 
 /** Why these settings cannot be played, or null if they can. */
 export function settingsError(s: Settings): string | null {
@@ -49,11 +54,14 @@ function read(key: string, store?: Storage): unknown {
   }
 }
 
-function write(key: string, value: unknown, store?: Storage): void {
+/** Whether it was saved. */
+function write(key: string, value: unknown, store?: Storage): boolean {
   try {
     (store ?? window.localStorage).setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Storage full or blocked: the app still works, it just will not remember.
+    return false;
   }
 }
 
@@ -89,7 +97,11 @@ export function loadHistory(store?: Storage): HistoryEntry[] {
   return v.filter((e) => typeof e === 'object' && e !== null && typeof e.summary === 'object' && e.summary !== null);
 }
 
-/** Adds a session to the front of the history. */
+/** Adds a session to the front of the history. If storage is full, detail goes before ratings. */
 export function addHistory(e: HistoryEntry, store?: Storage): void {
-  write(HISTORY_KEY, [e, ...loadHistory(store)], store);
+  const history = [e, ...loadHistory(store)];
+  for (const keep of [KEEP_DETAIL, 1, 0]) {
+    const trimmed = history.map((entry, i) => (i < keep ? entry : { ...entry, log: undefined }));
+    if (write(HISTORY_KEY, trimmed, store)) return;
+  }
 }

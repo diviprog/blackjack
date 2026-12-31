@@ -7,6 +7,7 @@ import {
   settingsError,
   type HistoryEntry,
 } from './storage';
+import { check, log } from './game/testHelpers';
 
 function memoryStore(initial: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(initial));
@@ -83,4 +84,43 @@ test('settings saved before "Other players" keep their values', () => {
   expect(load(old)).toEqual({ ...old, others: 2 });
   expect(load({ ...old, others: 7 })).toEqual({ ...old, others: 2 });
   expect(load({ ...old, others: 0 })).toEqual({ ...old, others: 0 });
+});
+
+const rated = (date: string): HistoryEntry => ({
+  ...entry(date),
+  ratings: { overall: 80, counting: 80, actions: 80, betting: null },
+  log: log({ checks: [check(1)] }),
+});
+
+test('ratings and detail are kept, beside sessions from before they existed', () => {
+  const store = memoryStore();
+  addHistory(entry('old'), store);
+  addHistory(rated('new'), store);
+  expect(loadHistory(store)).toEqual([rated('new'), entry('old')]);
+});
+
+test('detail is kept for the latest 50 sessions, ratings for all', () => {
+  const store = memoryStore();
+  for (let i = 1; i <= 51; i++) addHistory(rated(String(i)), store);
+  const history = loadHistory(store);
+  expect(history).toHaveLength(51);
+  expect(history.filter((e) => e.log)).toHaveLength(50);
+  expect(history[50]).toMatchObject({ date: '1', ratings: { overall: 80 } });
+  expect(history[50].log).toBeUndefined();
+});
+
+test('when storage is full, older detail goes first and the ratings are still saved', () => {
+  const roomForLogs = (room: number) => {
+    const store = memoryStore();
+    const set = store.setItem.bind(store);
+    store.setItem = (key, value) => {
+      if (value.split('"startingBankroll"').length - 1 > room) throw new Error('full');
+      set(key, value);
+    };
+    addHistory(rated('1'), store);
+    addHistory(rated('2'), store);
+    return loadHistory(store).map((e) => [e.date, e.ratings?.overall, e.log !== undefined]);
+  };
+  expect(roomForLogs(1)).toEqual([['2', 80, true], ['1', 80, false]]);
+  expect(roomForLogs(0)).toEqual([['2', 80, false], ['1', 80, false]]);
 });

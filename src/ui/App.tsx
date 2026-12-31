@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { rate } from '../game/ratings';
 import { summarize, type SessionLog, type Summary } from '../game/session';
 import { addHistory, DEFAULT_SETTINGS, saveSettings, type Settings } from '../storage';
 import HistoryScreen from './HistoryScreen';
@@ -30,6 +31,8 @@ export default function App() {
           step: settings.step,
           decks: settings.decks,
           summary,
+          ratings: rate(log),
+          log,
         });
       }
       setResult({ log, summary });
