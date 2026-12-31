@@ -8,21 +8,31 @@ export interface DecisionRecord {
   correct: Move;
   ms: number;
   lookedUp: boolean; // he opened the strategy chart first, so it is not scored
+  round: number; // 1 for the first round
 }
 export interface BetRecord {
   trueCount: number;
   units: number;
   expected: number[];
   ok: boolean;
+  round: number;
+  shoe: number; // changes at each reshuffle
+  runningCount: number;
+  cardsLeft: number;
+  maxUnits: number; // what the bankroll could cover
 }
 export interface CheckRecord {
   said: number;
   actual: number;
+  round: number;
+  shoe: number;
+  moment: CheckMoment;
 }
 export interface SessionLog {
   decisions: DecisionRecord[];
   bets: BetRecord[];
   checks: CheckRecord[];
+  startingBankroll: number;
 }
 
 /** Percentages are whole numbers 0 to 100; null means nothing was recorded. */

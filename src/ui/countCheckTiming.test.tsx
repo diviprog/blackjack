@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { hiLo, seededRng, type Rank } from '../game/cards';
+import { check } from '../game/testHelpers';
 import type { Settings } from '../storage';
 import CountCheck from './CountCheck';
 import TableScreen from './TableScreen';
@@ -77,7 +78,7 @@ test.each<{ step: 1 | 2; others: Settings['others']; join: number[] }>([
 test('Continue ignores a tap that lands right after the result appears', async () => {
   const onContinue = vi.fn();
   const { getByText } = render(
-    <CountCheck result={{ said: 3, actual: 5 }} onSubmit={() => {}} onContinue={onContinue} />,
+    <CountCheck result={check(-2)} onSubmit={() => {}} onContinue={onContinue} />,
   );
   fireEvent.click(getByText('Continue'));
   expect(onContinue).not.toHaveBeenCalled();

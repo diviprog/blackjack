@@ -137,7 +137,13 @@ export function useTrainer(
   const buttonsFreeAt = useRef(0);
   const buttonTimer = useRef(0);
   const plan = useRef(planNextCheck(Math.random));
-  const log = useRef<SessionLog>({ decisions: [], bets: [], checks: [] });
+  const round = useRef(0); // 1 during the first round
+  const log = useRef<SessionLog>({
+    decisions: [],
+    bets: [],
+    checks: [],
+    startingBankroll: settings.bankroll,
+  });
   const decisionStart = useRef(0);
   const lastMoveAt = useRef(0);
   const turnEnded = useRef(false); // whether he had a turn this round and finished it
@@ -199,6 +205,7 @@ export function useTrainer(
     (units: number) => {
       const next = placeBet(gameRef.current, units);
       if (next === gameRef.current) return;
+      round.current += 1;
       plan.current = tickRound(plan.current);
       turnEnded.current = false;
       lookedUp.current = false;
@@ -301,6 +308,11 @@ export function useTrainer(
         units,
         expected,
         ok,
+        round: round.current + 1, // the round this bet is about to start
+        shoe: g.seed,
+        runningCount: g.runningCount,
+        cardsLeft: left,
+        maxUnits,
       });
       setBetMark(ok ? 'right' : 'wrong');
       startRound(units);
@@ -329,6 +341,7 @@ export function useTrainer(
         correct,
         ms: Math.round(now - decisionStart.current),
         lookedUp: lookedUp.current,
+        round: round.current,
       });
       lookedUp.current = false;
       // Names the hand, because by now the next one may be in play.
@@ -341,7 +354,14 @@ export function useTrainer(
 
   const submitCount = useCallback((n: number) => {
     if (!checkOpen.current) return;
-    const result = { said: n, actual: gameRef.current.runningCount };
+    const g = gameRef.current;
+    const result: CheckRecord = {
+      said: n,
+      actual: g.runningCount,
+      round: round.current,
+      shoe: g.seed,
+      moment: g.phase === 'settled' ? 'roundEnd' : 'afterPlayer',
+    };
     log.current.checks.push(result);
     setCheck({ result });
   }, []);

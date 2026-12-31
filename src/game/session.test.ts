@@ -8,21 +8,23 @@ import {
   type DecisionRecord,
   type SessionLog,
 } from './session';
+import { check, log } from './testHelpers';
 
 test('summary numbers', () => {
-  const log: SessionLog = {
+  const played: SessionLog = {
     checks: [
-      { said: 3, actual: 5 },
-      { said: -1, actual: -1 },
-      { said: 0, actual: -2 },
+      check(0, { said: 3, actual: 5 }),
+      check(0, { said: -1, actual: -1 }),
+      check(0, { said: 0, actual: -2 }),
     ],
     decisions: [
-      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000, lookedUp: false },
-      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000, lookedUp: false },
+      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000, lookedUp: false, round: 1 },
+      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000, lookedUp: false, round: 1 },
     ],
     bets: [],
+    startingBankroll: 1000,
   };
-  expect(summarize(log, 940)).toEqual({
+  expect(summarize(played, 940)).toEqual({
     checks: 3,
     checksExact: 1,
     avgOff: 4 / 3,
@@ -35,7 +37,7 @@ test('summary numbers', () => {
 });
 
 test('an empty session summarizes without dividing by zero', () => {
-  expect(summarize({ checks: [], decisions: [], bets: [] }, 1000)).toEqual({
+  expect(summarize(log({}), 1000)).toEqual({
     checks: 0,
     checksExact: 0,
     avgOff: null,
@@ -81,6 +83,7 @@ const decision = (right: boolean, ms: number, lookedUp: boolean): DecisionRecord
   correct: 'stand',
   ms,
   lookedUp,
+  round: 1,
 });
 
 test('looked-up decisions are not scored', () => {
@@ -89,11 +92,11 @@ test('looked-up decisions are not scored', () => {
     decision(false, 3000, false),
     decision(false, 9000, true),
   ];
-  const s = summarize({ checks: [], bets: [], decisions }, 1000);
+  const s = summarize(log({ decisions }), 1000);
   expect(s).toMatchObject({ decisionPct: 50, avgDecisionMs: 2000, lookedUp: 1 });
 });
 
 test('only looked-up decisions leave nothing to score', () => {
-  const s = summarize({ checks: [], bets: [], decisions: [decision(true, 900, true)] }, 1000);
+  const s = summarize(log({ decisions: [decision(true, 900, true)] }), 1000);
   expect(s).toMatchObject({ decisionPct: null, avgDecisionMs: null, lookedUp: 1 });
 });
