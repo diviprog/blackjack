@@ -32,7 +32,8 @@ export interface HistoryEntry {
 
 const SETTINGS_KEY = 'bjc.settings';
 const HISTORY_KEY = 'bjc.history';
-const KEEP_DETAIL = 50;
+/** How many sessions keep their detail, and what to fall back to when storage is full. */
+const KEEP_DETAIL = [50, 25, 10, 5, 1, 0];
 
 /** Why these settings cannot be played, or null if they can. */
 export function settingsError(s: Settings): string | null {
@@ -100,7 +101,7 @@ export function loadHistory(store?: Storage): HistoryEntry[] {
 /** Adds a session to the front of the history. If storage is full, detail goes before ratings. */
 export function addHistory(e: HistoryEntry, store?: Storage): void {
   const history = [e, ...loadHistory(store)];
-  for (const keep of [KEEP_DETAIL, 1, 0]) {
+  for (const keep of KEEP_DETAIL) {
     const trimmed = history.map((entry, i) => (i < keep ? entry : { ...entry, log: undefined }));
     if (write(HISTORY_KEY, trimmed, store)) return;
   }

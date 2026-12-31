@@ -121,6 +121,14 @@ test('when storage is full, older detail goes first and the ratings are still sa
     addHistory(rated('2'), store);
     return loadHistory(store).map((e) => [e.date, e.ratings?.overall, e.log !== undefined]);
   };
+  const store = memoryStore();
+  const set = store.setItem.bind(store);
+  store.setItem = (key, value) => {
+    if (value.split('"startingBankroll"').length - 1 > 38) throw new Error('full');
+    set(key, value);
+  };
+  for (let i = 1; i <= 39; i++) addHistory(rated(String(i)), store);
+  expect(loadHistory(store).filter((e) => e.log)).toHaveLength(25); // not all the way down to 1
   expect(roomForLogs(1)).toEqual([['2', 80, true], ['1', 80, false]]);
   expect(roomForLogs(0)).toEqual([['2', 80, false], ['1', 80, false]]);
 });

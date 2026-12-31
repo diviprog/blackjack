@@ -109,3 +109,45 @@ test('a perfect session', () => {
   expect(s.section('Ratings').match(/100%/g)).toHaveLength(4);
   expect(s.section('Bankroll')).toContain('$1,000 to $1,040 (+$40)');
 });
+
+const PRAISE = 'No repeated mistakes';
+const withLog = (played: SessionLog): HistoryEntry => ({ ...past(80), log: played });
+
+test('no praise when there were misses, just none that repeat', () => {
+  const checks = [check(6, { moment: 'afterPlayer' }), check(10)];
+  const text = show(1, log({ checks })).section('Practise next');
+  expect(text).not.toContain(PRAISE);
+  expect(text).toContain('No weak spot stands out yet. A longer session will show more.');
+});
+
+test('no praise when every decision was looked up', () => {
+  const text = show(2, log({ decisions: [{ ...right, lookedUp: true }] })).section('Practise next');
+  expect(text).toContain('Nothing graded this session.');
+  expect(text).not.toContain(PRAISE);
+});
+
+test('this session and earlier ones are told apart', () => {
+  const now = log({ checks: [check(1), check(1), check(0), check(0)] });
+  const clean = withLog(log({ checks: Array(26).fill(check(0)) }));
+  expect(show(1, now, [clean]).section('Practise next')).toContain(
+    'Wrong in 2 of 4 checks this session, 0 of 26 in earlier ones. Off by 1.0 on average when wrong.',
+  );
+  cleanup();
+  const perfect = log({ checks: [check(0)] });
+  const before = withLog(log({ checks: [check(1), check(1)] }));
+  expect(show(1, perfect, [before]).section('Practise next')).toContain(
+    'Wrong in 0 of 1 check this session, 2 of 2 in earlier ones.',
+  );
+  cleanup();
+  const other = log({ decisions: [right] });
+  expect(show(2, other, [before]).section('Practise next')).toContain(
+    'Wrong in 2 of 2 checks in earlier sessions. None came up in this one.',
+  );
+});
+
+test('a raise his bankroll could not cover is not called a missing raise', () => {
+  const capped = bet(1, [1], { trueCount: 5, maxUnits: 1 });
+  const text = show(3, log({ bets: [capped] })).section('Ratings');
+  expect(text).toContain('your bankroll could not cover a raise');
+  expect(text).not.toContain('never called');
+});

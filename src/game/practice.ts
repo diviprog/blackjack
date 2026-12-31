@@ -7,13 +7,17 @@ export const ACTION_GROUPS = ['hard12to16', 'double9to11', 'soft', 'pairs', 'oth
 export type ActionGroup = (typeof ACTION_GROUPS)[number];
 export type Spot = 'countMidRound' | 'countRoundEnd' | ActionGroup | 'raise' | 'stayLow';
 
+export interface Tally {
+  missed: number;
+  of: number;
+}
+
 export interface WeakSpot {
   spot: Spot;
-  missed: number; // these two cover this session and the earlier ones looked at
-  of: number;
-  avgOff: number | null; // count spots only
+  now: Tally; // this session
+  earlier: Tally; // the sessions before it that were looked at
+  avgOff: number | null; // count spots only: how far off the wrong ones were
   hands: string[]; // action spots only, such as "soft 18 vs 9, 10, A"
-  before: boolean; // whether it was also missed in an earlier session
 }
 
 const EARLIER_SESSIONS = 5;
@@ -70,6 +74,15 @@ function itemsOf(log: SessionLog): Item[] {
   return [...checks, ...actions, ...betting];
 }
 
+function tally(items: Item[]): Tally {
+  return { missed: items.filter((item) => item.credit < 100).length, of: items.length };
+}
+
+/** How many things in a session were rated, and how many of those were wrong. */
+export function sessionTally(log: SessionLog): Tally {
+  return tally(itemsOf(log));
+}
+
 /** "soft 18 vs 9, 10, A": the most missed hands first, at most three. */
 function namesOf(items: Item[]): string[] {
   const byHand = new Map<string, { times: number; dealers: Set<Rank> }>();
@@ -106,17 +119,16 @@ export function weakSpots(current: SessionLog, previous: SessionLog[]): WeakSpot
     .map((spot) => {
       const mine = items.filter((item) => item.spot === spot);
       const misses = mine.filter((item) => item.credit < 100);
-      const offs = mine.flatMap((item) => item.off ?? []);
+      const offs = misses.flatMap((item) => item.off ?? []);
       return {
         lost: misses.reduce((sum, m) => sum + m.times * m.share * (100 - m.credit), 0),
         weak: misses.length >= (lookedUp.has(spot) ? 1 : 2),
         spot: {
           spot,
-          missed: misses.length,
-          of: mine.length,
+          now: tally(mine.filter((item) => !item.before)),
+          earlier: tally(mine.filter((item) => item.before)),
           avgOff: offs.length === 0 ? null : offs.reduce((a, b) => a + b, 0) / offs.length,
           hands: namesOf(misses),
-          before: misses.some((m) => m.before),
         },
       };
     })

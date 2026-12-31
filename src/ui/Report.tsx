@@ -4,10 +4,12 @@ import {
   ACTION_GROUPS,
   actionGroup,
   dealerName,
+  sessionTally,
   situation,
   weakSpots,
   type ActionGroup,
   type Spot,
+  type Tally,
   type WeakSpot,
 } from '../game/practice';
 import { gradeBets, rate, smallSample, type GradedBet, type Ratings } from '../game/ratings';
@@ -128,18 +130,25 @@ function Rows({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   );
 }
 
-function evidence({ spot, missed, of, avgOff, hands, before }: WeakSpot): string {
-  const earlier = before ? ', including earlier sessions' : '';
-  if (avgOff !== null) {
-    return `Wrong in ${missed} of ${plural(of, 'check')}, off by ${avgOff.toFixed(1)} on average${earlier}.`;
+/** "Wrong in 2 of 4 checks this session, 0 of 26 in earlier ones." */
+function tallyText({ now, earlier }: WeakSpot, wrong: string, one: string, many?: string): string {
+  const full = (t: Tally) => `${wrong} ${t.missed} of ${plural(t.of, one, many)}`;
+  if (now.of === 0) return `${full(earlier)} in earlier sessions. None came up in this one.`;
+  const before = earlier.of > 0 ? `, ${earlier.missed} of ${earlier.of} in earlier ones` : '';
+  return `${full(now)} this session${before}.`;
+}
+
+function evidence(s: WeakSpot): string {
+  if (s.avgOff !== null) {
+    return `${tallyText(s, 'Wrong in', 'check')} Off by ${s.avgOff.toFixed(1)} on average when wrong.`;
   }
-  if (spot === 'raise') return `Wrong bet in ${missed} of ${plural(of, 'round')} that called for more${earlier}.`;
-  if (spot === 'stayLow') return `Bet too much in ${missed} of ${plural(of, 'round')} that called for 1 unit${earlier}.`;
-  return `Wrong ${missed} of ${plural(of, 'time')}${earlier}: ${hands.join('; ')}.`;
+  if (s.spot === 'raise') return tallyText(s, 'Wrong bet in', 'round to raise', 'rounds to raise');
+  if (s.spot === 'stayLow') return tallyText(s, 'Bet too much in', 'round to stay low', 'rounds to stay low');
+  return `${tallyText(s, 'Wrong', 'time')} Missed: ${s.hands.join('; ')}.`;
 }
 
 function PractiseNext({ log, previous }: Pick<Props, 'log' | 'previous'>) {
-  const graded = log.checks.length + log.decisions.length + log.bets.length > 0;
+  const { missed, of } = sessionTally(log);
   const spots = weakSpots(
     log,
     previous.flatMap((entry) => entry.log ?? []),
@@ -147,11 +156,15 @@ function PractiseNext({ log, previous }: Pick<Props, 'log' | 'previous'>) {
   return (
     <section className="panel practise">
       <h2>Practise next</h2>
-      {!graded ? (
-        <p>Nothing graded this session.</p>
-      ) : spots.length === 0 ? (
-        <p>No repeated mistakes. Try a faster pace, more players or the next step.</p>
-      ) : (
+      {of === 0 && <p>Nothing graded this session.</p>}
+      {of > 0 && spots.length === 0 && (
+        <p>
+          {missed === 0
+            ? 'No repeated mistakes. Try a faster pace, more players or the next step.'
+            : 'No weak spot stands out yet. A longer session will show more.'}
+        </p>
+      )}
+      {spots.length > 0 && (
         <ol>
           {spots.map((s) => (
             <li key={s.spot}>
@@ -184,7 +197,7 @@ function RatingTiles({ step, log, previous }: Pick<Props, 'step' | 'log' | 'prev
         <dd>
           <b>{value === null ? '–' : value + '%'}</b>
           {change !== null && (
-            <span className="change" title="Against your average over the last 5 sessions of this step">
+            <span className="change" title="Against your average over up to 5 earlier sessions of this step">
               {signed(change)}
             </span>
           )}
@@ -200,7 +213,9 @@ function RatingTiles({ step, log, previous }: Pick<Props, 'step' | 'log' | 'prev
       ? 'no bets'
       : log.bets.some((b) => !b.expected.includes(1))
         ? 'no raise round left to rate'
-        : 'the count never called for a raise';
+        : log.bets.some((b) => b.trueCount >= 2 && b.maxUnits < 2)
+          ? 'your bankroll could not cover a raise'
+          : 'the count never called for a raise';
 
   return (
     <Section title="Ratings">
@@ -211,7 +226,7 @@ function RatingTiles({ step, log, previous }: Pick<Props, 'step' | 'log' | 'prev
         {step === 3 && tile('Betting', 'betting', sample('betting', noBetting))}
       </dl>
       {past.length > 0 && (
-        <p className="note">The small figures compare with your average over the last 5 sessions of this step.</p>
+        <p className="note">The small figures compare with your average over up to 5 earlier sessions of this step.</p>
       )}
     </Section>
   );

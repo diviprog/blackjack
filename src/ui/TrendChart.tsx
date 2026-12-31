@@ -24,7 +24,7 @@ const y = (value: number) => TOP + ((100 - value) / 100) * (H - TOP - BOTTOM);
 export default function TrendChart({ entries }: { entries: HistoryEntry[] }) {
   const [picked, setPicked] = useState<number | null>(null);
   const rated = entries
-    .flatMap((entry) => (entry.ratings ? [{ ...entry, ratings: entry.ratings }] : []))
+    .flatMap((entry) => (entry.ratings && entry.ratings.overall !== null ? [{ ...entry, ratings: entry.ratings }] : []))
     .slice(0, SHOWN)
     .reverse();
   if (rated.length < 2) return null;

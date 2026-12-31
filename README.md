@@ -36,7 +36,7 @@ Each session ends with a report. It opens with up to three things to practise ne
 - **Betting:** rounds to raise and rounds to stay low count half each.
 - **Overall:** counting 50, actions 30, betting 20.
 
-Below that are every count check, every missed move and every bet. History charts your ratings and reopens the report of any of your last 50 sessions.
+Below that are every count check, every missed move and every bet. History charts your ratings and reopens the report of any of your last 50 sessions (fewer if the browser runs out of space).
 
 ## Table rules
 

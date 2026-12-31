@@ -64,11 +64,12 @@ Lists longer than 10 rows show 10 and a "Show all" button. Sections for parts th
 - The candidates are: counting mid-round, counting at round end, each action type, raising the bet, keeping the bet low.
 - A spot needs at least 2 misses to appear, or a looked-up hand plus a miss. Spots are ranked by rating points lost, using the overall weights.
 - Action spots name the hands most often missed, such as "soft 18 against 9, 10, A".
-- With nothing to show: "No repeated mistakes. Try a faster pace, more players or the next step."
+- With nothing missed: "No repeated mistakes. Try a faster pace, more players or the next step." With misses that do not repeat, it says no weak spot stands out yet.
+- Figures for this session and earlier ones are shown apart.
 
 ## History
 
-- Each new session saves its ratings and full detail. Detail is kept for the latest 50 sessions; ratings are kept for all.
+- Each new session saves its ratings and full detail. Detail is kept for the latest 50 sessions; ratings are kept for all. If the browser runs out of space, detail is kept for fewer.
 - History lists overall and the three ratings. Tapping a session that has detail opens its report.
 - Above the list, a small line chart shows overall and the three ratings over the last 20 rated sessions.
 - Sessions played before this change keep their old figures, are labelled "before ratings", and cannot be opened or charted.

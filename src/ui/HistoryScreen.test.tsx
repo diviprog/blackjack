@@ -90,3 +90,11 @@ test('a missing rating leaves a gap in its line', () => {
   expect(container.querySelectorAll('[data-part="overall"] polyline')).toHaveLength(1);
   expect(container.querySelector('[data-part="betting"]')).toBeNull();
 });
+
+test('a session where nothing could be rated is left off the chart', () => {
+  const empty = { overall: null, counting: null, actions: null, betting: null };
+  const { container } = render(
+    <TrendChart entries={[session(29, 0), { ...session(28, 0), ratings: empty }]} />,
+  );
+  expect(container.innerHTML).toBe('');
+});
