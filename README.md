@@ -25,7 +25,7 @@ The table has five seats. Cards are dealt from your right to your left, then to 
 - **Strategy.** This button opens the basic strategy chart and pauses the game. A decision made after looking is not scored.
 - **Keyboard.** H, S, D and P hit, stand, double and split. 1, 2, 4 and 8 place a bet.
 
-Every 3 to 8 rounds the table is covered and you are asked for the running count.
+Every 1 to 4 rounds the table is covered and you are asked for the running count.
 
 ## Table rules
 

@@ -72,7 +72,7 @@ In step 3 he picks one size, 1, 2, 4 or 8 units, and it goes on each of his hand
 
 ## Count checks
 
-Still every 3 to 8 rounds, chosen at random, at one of two moments with equal chance:
+Every 1 to 4 rounds (first built as 3 to 8, shortened 2026-12-30), chosen at random, at one of two moments with equal chance:
 
 - **Right after his last hand of the round is finished**, before any app seats still to play and before the hole card is turned. In step 1 this is after the last seat has played. If none of his hands had a turn, the check moves to the end of the round.
 - **At the end of the round.**

@@ -47,9 +47,9 @@ test('an empty session summarizes without dividing by zero', () => {
   });
 });
 
-test('check gaps run from 3 to 8 rounds', () => {
-  expect(planNextCheck(() => 0).roundsLeft).toBe(3);
-  expect(planNextCheck(() => 0.999).roundsLeft).toBe(8);
+test('check gaps run from 1 to 4 rounds', () => {
+  expect(planNextCheck(() => 0).roundsLeft).toBe(1);
+  expect(planNextCheck(() => 0.999).roundsLeft).toBe(4);
 });
 
 test('a check fires in the planned round at the planned moment', () => {

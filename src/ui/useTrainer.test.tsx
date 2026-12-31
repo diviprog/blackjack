@@ -14,7 +14,7 @@ vi.mock('../game/cards', async (original) => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // Count checks land in the 8th round, at round end, unless a test says otherwise.
+  // Count checks land in the 4th round, at round end, unless a test says otherwise.
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
 });
 
@@ -131,7 +131,7 @@ test('three hands at $10 with $70 allow only 1 and 2 units, graded once', async 
 });
 
 test('mid-round check opens after his last hand, before later app seats and the hole card', async () => {
-  vi.mocked(Math.random).mockReturnValue(0); // third round, mid-round
+  vi.mocked(Math.random).mockReturnValue(0); // first round, mid-round
   const s = setup([], { others: 2 });
   await s.until(() => s.t().check !== null, s.standing);
   const g = s.t().game;
@@ -149,7 +149,7 @@ test('mid-round check opens after his last hand, before later app seats and the 
 
 test('mid-round check moves to round end when he was dealt blackjack', async () => {
   vi.mocked(Math.random).mockReturnValue(0);
-  const s = setup([...tens(16), '10', 'A', '10', '10', '10', 'K', '10', '10'], { others: 2 });
+  const s = setup(['10', 'A', '10', '10', '10', 'K', '10', '10'], { others: 2 });
   await s.until(() => s.t().check !== null, s.standing);
   expect(s.t().game.phase).toBe('settled');
   expect(s.t().game.bankroll).toBe(1015);
@@ -222,10 +222,8 @@ test('the chart opened between rounds marks nothing', async () => {
 test('the chart is refused just before a check, and the check still opens', async () => {
   vi.mocked(Math.random).mockReturnValue(0);
   const s = setup([]);
-  for (let round = 0; round < 3; round++) {
-    await s.myTurn();
-    act(() => s.t().move('stand'));
-  }
+  await s.myTurn();
+  act(() => s.t().move('stand'));
   expect(s.t().canOpenChart).toBe(false);
   act(() => s.t().openChart());
   expect(s.t().chartOpen).toBe(false);

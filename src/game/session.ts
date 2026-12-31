@@ -68,10 +68,10 @@ export interface CheckPlan {
   moment: CheckMoment;
 }
 
-/** The next count check: 3 to 8 rounds away, mid-round or at round end with equal chance. */
+/** The next count check: 1 to 4 rounds away, mid-round or at round end with equal chance. */
 export function planNextCheck(rng: () => number): CheckPlan {
   return {
-    roundsLeft: 3 + Math.floor(rng() * 6),
+    roundsLeft: 1 + Math.floor(rng() * 4),
     moment: rng() < 0.5 ? 'afterPlayer' : 'roundEnd',
   };
 }
