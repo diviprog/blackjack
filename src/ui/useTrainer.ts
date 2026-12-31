@@ -32,7 +32,7 @@ import {
 } from '../game/session';
 import type { Move } from '../game/strategy';
 import type { Settings } from '../storage';
-import { CLEAR_MS, LAND_MS, PACE_MS } from './format';
+import { CLEAR_MS, LAND_MS, PACE_MS, PAST } from './format';
 import { reducedMotion } from './motion';
 
 export interface Trainer {
@@ -61,13 +61,6 @@ export interface Trainer {
   closeChart(): void;
   end(): void;
 }
-
-const SHOULD_HAVE: Record<Move, string> = {
-  hit: 'hit',
-  stand: 'stood',
-  double: 'doubled',
-  split: 'split',
-};
 
 /** Extra time the finished round stays on the table so the last card can be read. */
 const SETTLED_PAUSE_MS = 600;
@@ -342,11 +335,12 @@ export function useTrainer(
         ms: Math.round(now - decisionStart.current),
         lookedUp: lookedUp.current,
         round: round.current,
+        canSplit: legalMoves(g).includes('split'),
       });
       lookedUp.current = false;
       // Names the hand, because by now the next one may be in play.
       const ranks = cards.map((card) => card.rank).join(',');
-      setNote(m === correct ? null : `${ranks} vs ${dealerUp}: should have ${SHOULD_HAVE[correct]}`);
+      setNote(m === correct ? null : `${ranks} vs ${dealerUp}: should have ${PAST[correct]}`);
       commit(act(g, m));
     },
     [settings.step, commit],

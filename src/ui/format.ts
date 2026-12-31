@@ -1,3 +1,13 @@
+import type { Move } from '../game/strategy';
+
+/** "You stood", "should have doubled". */
+export const PAST: Record<Move, string> = {
+  hit: 'hit',
+  stand: 'stood',
+  double: 'doubled',
+  split: 'split',
+};
+
 export const PACE_MS = { slow: 1000, medium: 600, fast: 300 } as const;
 /** From a card leaving the shoe until it has landed. */
 export const LAND_MS = { slow: 400, medium: 300, fast: 140 } as const;

@@ -38,6 +38,7 @@ export const right: DecisionRecord = {
   ms: 1000,
   lookedUp: false,
   round: 1,
+  canSplit: false,
 };
 export const closeCall: DecisionRecord = { ...right, cards: h('10', '2'), dealerUp: '4', chosen: 'hit' };
 export const blunder: DecisionRecord = { ...right, chosen: 'hit' };

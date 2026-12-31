@@ -18,8 +18,8 @@ test('summary numbers', () => {
       check(0, { said: 0, actual: -2 }),
     ],
     decisions: [
-      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000, lookedUp: false, round: 1 },
-      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000, lookedUp: false, round: 1 },
+      { cards: [], dealerUp: '6', chosen: 'hit', correct: 'stand', ms: 2000, lookedUp: false, round: 1, canSplit: false },
+      { cards: [], dealerUp: '6', chosen: 'stand', correct: 'stand', ms: 1000, lookedUp: false, round: 1, canSplit: false },
     ],
     bets: [],
     startingBankroll: 1000,
@@ -84,6 +84,7 @@ const decision = (right: boolean, ms: number, lookedUp: boolean): DecisionRecord
   ms,
   lookedUp,
   round: 1,
+  canSplit: false,
 });
 
 test('looked-up decisions are not scored', () => {

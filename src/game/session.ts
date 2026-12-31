@@ -9,6 +9,7 @@ export interface DecisionRecord {
   ms: number;
   lookedUp: boolean; // he opened the strategy chart first, so it is not scored
   round: number; // 1 for the first round
+  canSplit: boolean; // whether it was played as a pair
 }
 export interface BetRecord {
   trueCount: number;
