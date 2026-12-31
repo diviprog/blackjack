@@ -29,3 +29,10 @@ export function money(n: number): string {
 export function signed(n: number): string {
   return n > 0 ? '+' + n : String(n);
 }
+
+/** 30/12/26 or 12/30/26, whichever his browser uses. Empty if the saved date is unreadable. */
+export function shortDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', year: '2-digit' });
+}

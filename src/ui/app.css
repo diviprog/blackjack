@@ -706,6 +706,7 @@ th {
 .trend svg {
   display: block;
   width: 100%;
+  max-width: 600px;
   touch-action: pan-y;
 }
 
@@ -715,7 +716,7 @@ th {
 
 .trend .grid text {
   fill: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .trend .picked {

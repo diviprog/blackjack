@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { loadHistory } from '../storage';
+import { shortDate } from './format';
 import Report from './Report';
 import TrendChart from './TrendChart';
 
@@ -19,7 +20,7 @@ export default function HistoryScreen({ onBack }: { onBack(): void }) {
     return (
       <main className="page">
         <h1>
-          {new Date(entry.date).toLocaleDateString()}, step {entry.step}
+          {shortDate(entry.date)}, step {entry.step}
         </h1>
         <Report
           step={entry.step}
@@ -54,7 +55,7 @@ export default function HistoryScreen({ onBack }: { onBack(): void }) {
           </thead>
           <tbody>
             {history.map((e, i) => {
-              const date = new Date(e.date).toLocaleDateString();
+              const date = shortDate(e.date);
               return (
                 <tr key={i}>
                   <td>{e.log ? <button onClick={() => show(i)}>{date}</button> : date}</td>

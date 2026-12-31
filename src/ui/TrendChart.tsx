@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import type { Ratings } from '../game/ratings';
 import type { HistoryEntry } from '../storage';
+import { shortDate } from './format';
 
 const SHOWN = 20;
 const PARTS: { part: keyof Ratings; name: string }[] = [
@@ -10,8 +11,8 @@ const PARTS: { part: keyof Ratings; name: string }[] = [
   { part: 'overall', name: 'Overall' }, // drawn last, on top
 ];
 
-const W = 600;
-const H = 200;
+const W = 400;
+const H = 170;
 const LEFT = 34;
 const RIGHT = 12;
 const TOP = 10;
@@ -77,7 +78,7 @@ export default function TrendChart({ entries }: { entries: HistoryEntry[] }) {
               <g key={i}>
                 {run.length > 1 && <polyline points={run.map((p) => p.join()).join(' ')} />}
                 {run.map(([cx, cy]) => (
-                  <circle key={cx} cx={cx} cy={cy} r={4} />
+                  <circle key={cx} cx={cx} cy={cy} r={3} />
                 ))}
               </g>
             ))}
@@ -86,7 +87,7 @@ export default function TrendChart({ entries }: { entries: HistoryEntry[] }) {
       </svg>
       <p className="legend">
         <span>
-          {new Date(shown.date).toLocaleDateString()}, step {shown.step}
+          {shortDate(shown.date)}, step {shown.step}
         </span>
         {[...lines].reverse().map(({ part, name }) => (
           <span key={part} className={'part-' + part}>
