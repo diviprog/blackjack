@@ -2,7 +2,7 @@
 
 Practise keeping a Hi-Lo running count while you play blackjack hands. The app deals real hands and grades three things: your count, your play decisions (against basic strategy) and your bet sizes (against a fixed ramp by true count). It is paper money only.
 
-Play it here: https://diviprog.github.io/blackjack/
+Play it here: https://hilo-blackjack-trainer.vercel.app
 
 ## Add it to an iPhone home screen
 
@@ -22,10 +22,21 @@ It then opens full screen like an app and works offline. Your settings and histo
 The table has five seats. Cards are dealt from your right to your left, then to the dealer. You start in the middle seat, and "Other players" on the setup screen fills 0 to 4 of the others. The app plays those by basic strategy.
 
 - **Play more hands (steps 2 and 3).** Tap a seat to sit there, up to three hands. Tap one of your seats to leave it. During a round the change waits for the next one.
-- **Strategy.** This button opens the basic strategy chart and pauses the game. A decision made after looking is not scored.
+- **Strategy.** This button opens the basic strategy chart and pauses the game. A decision made after looking is not rated.
 - **Keyboard.** H, S, D and P hit, stand, double and split. 1, 2, 4 and 8 place a bet.
 
 Every 1 to 4 rounds the table is covered and you are asked for the running count.
+
+## The session report
+
+Each session ends with a report. It opens with up to three things to practise next, taken from this session and the five before it, then rates each part from 0 to 100%:
+
+- **Counting:** partial credit for being off by 1 to 3.
+- **Actions:** a wrong move loses more the more it costs on average, from a close call to a blunder.
+- **Betting:** rounds to raise and rounds to stay low count half each.
+- **Overall:** counting 50, actions 30, betting 20.
+
+Below that are every count check, every missed move and every bet. History charts your ratings and reopens the report of any of your last 50 sessions.
 
 ## Table rules
 

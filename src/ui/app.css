@@ -684,6 +684,93 @@ th {
   margin-top: 8px;
 }
 
+/* History */
+
+.history button {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+
+.history .before {
+  color: var(--muted);
+}
+
+.trend {
+  --counting: #7db7ff;
+  --actions: #ff8f70;
+  --betting: #d3a4ff;
+  --overall: var(--gold);
+}
+
+.trend svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.trend .grid line {
+  stroke: #ffffff22;
+}
+
+.trend .grid text {
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.trend .picked {
+  stroke: #ffffff55;
+}
+
+.trend polyline {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.trend circle {
+  fill: var(--line);
+  stroke: var(--felt);
+  stroke-width: 1.5;
+}
+
+.trend .part-overall polyline {
+  stroke-width: 4;
+}
+
+.trend .part-counting {
+  --line: var(--counting);
+}
+
+.trend .part-actions {
+  --line: var(--actions);
+}
+
+.trend .part-betting {
+  --line: var(--betting);
+}
+
+.trend .part-overall {
+  --line: var(--overall);
+}
+
+.trend .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}
+
+.trend .legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
 /* A laptop: use the width instead of one phone-sized column. */
 @media (min-width: 800px) {
   .page {
