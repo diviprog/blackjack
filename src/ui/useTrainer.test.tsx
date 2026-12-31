@@ -140,7 +140,7 @@ test('mid-round check opens after his last hand, before later app seats and the 
   await s.tick(3000);
   expect(s.t().game).toBe(g);
   act(() => s.t().submitCount(g.runningCount));
-  expect(s.t().check!.result).toEqual({ said: g.runningCount, actual: g.runningCount });
+  expect(s.t().check!.result).toMatchObject({ said: g.runningCount, actual: g.runningCount });
   act(() => s.t().closeCheck());
   await s.phase('settled');
   await s.tick(400);
@@ -268,4 +268,63 @@ test('the same pause holds when the next hand is the other half of a split', asy
   expect(s.t().moves).toEqual([]);
   await s.tick(400);
   expect(s.t().moves).toContain('stand');
+});
+
+test('bets and decisions record their round and the count behind the bet', async () => {
+  const s = setup([], { step: 3, bankroll: 500 });
+  const before: { runningCount: number; cardsLeft: number }[] = [];
+  for (let round = 0; round < 2; round++) {
+    await s.phase('bet');
+    const g = s.t().game;
+    before.push({ runningCount: g.runningCount, cardsLeft: g.shoe.length - g.pos });
+    act(() => s.t().bet(1));
+    await s.myTurn();
+    act(() => s.t().move('stand'));
+    await s.phase('settled');
+  }
+  const log = s.endLog();
+  expect(log.startingBankroll).toBe(500);
+  expect(log.bets.map((b) => b.round)).toEqual([1, 2]);
+  expect(log.decisions.map((d) => d.round)).toEqual([1, 2]);
+  expect(log.bets.map(({ runningCount, cardsLeft }) => ({ runningCount, cardsLeft }))).toEqual(before);
+  expect(before[1].runningCount).not.toBe(0);
+  expect(log.bets[0].maxUnits).toBe(50);
+});
+
+test('a check records its round and when in the round it came', async () => {
+  const answered = async (random: number, shoe: Rank[]) => {
+    vi.mocked(Math.random).mockReturnValue(random);
+    const s = setup(shoe);
+    await s.until(() => s.t().check !== null, s.standing);
+    act(() => s.t().submitCount(0));
+    const { round, moment } = s.endLog().checks[0];
+    return { round, moment };
+  };
+  expect(await answered(0, [])).toEqual({ round: 1, moment: 'afterPlayer' });
+  expect(await answered(0.99, [])).toEqual({ round: 4, moment: 'roundEnd' });
+  // Planned for mid-round, but he was dealt blackjack and had no turn.
+  expect(await answered(0, ['A', '10', 'K', '10'])).toEqual({ round: 1, moment: 'roundEnd' });
+});
+
+test('a reshuffle starts a new shoe in the records', async () => {
+  const s = setup([], { step: 3 });
+  const play = async () => {
+    await s.phase('bet');
+    act(() => s.t().bet(1));
+    await s.until(() => s.t().game.phase === 'settled', s.standing);
+    // Answer any count check so play carries on.
+    await s.until(
+      () => s.t().game.phase === 'bet',
+      () => {
+        if (!s.t().check) return;
+        if (s.t().check!.result) s.t().closeCheck();
+        else s.t().submitCount(0);
+      },
+    );
+  };
+  while (!s.t().game.justShuffled) await play();
+  await play();
+  const shoes = s.endLog().bets.map((b) => b.shoe);
+  expect(shoes.at(-1)).toBe(shoes.at(-2)! + 1);
+  expect(new Set(shoes.slice(0, -1)).size).toBe(1);
 });
