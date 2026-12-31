@@ -1,7 +1,14 @@
 import { useCallback, useState } from 'react';
 import { rate } from '../game/ratings';
-import { summarize, type SessionLog, type Summary } from '../game/session';
-import { addHistory, DEFAULT_SETTINGS, saveSettings, type Settings } from '../storage';
+import { summarize, type SessionLog } from '../game/session';
+import {
+  addHistory,
+  DEFAULT_SETTINGS,
+  loadHistory,
+  saveSettings,
+  type HistoryEntry,
+  type Settings,
+} from '../storage';
 import HistoryScreen from './HistoryScreen';
 import SetupScreen from './SetupScreen';
 import SummaryScreen from './SummaryScreen';
@@ -13,7 +20,11 @@ type Screen = 'setup' | 'table' | 'summary' | 'history';
 export default function App() {
   const [screen, setScreen] = useState<Screen>('setup');
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [result, setResult] = useState<{ log: SessionLog; summary: Summary } | null>(null);
+  const [result, setResult] = useState<{
+    log: SessionLog;
+    endingBankroll: number;
+    previous: HistoryEntry[];
+  } | null>(null);
 
   function start(next: Settings) {
     saveSettings(next);
@@ -23,19 +34,19 @@ export default function App() {
 
   const finish = useCallback(
     (log: SessionLog, endingBankroll: number) => {
-      const summary = summarize(log, endingBankroll);
+      const previous = loadHistory();
       const played = log.checks.length + log.decisions.length + log.bets.length > 0;
       if (played) {
         addHistory({
           date: new Date().toISOString(),
           step: settings.step,
           decks: settings.decks,
-          summary,
+          summary: summarize(log, endingBankroll),
           ratings: rate(log),
           log,
         });
       }
-      setResult({ log, summary });
+      setResult({ log, endingBankroll, previous });
       setScreen('summary');
     },
     [settings],
@@ -46,8 +57,7 @@ export default function App() {
     return (
       <SummaryScreen
         step={settings.step}
-        log={result.log}
-        summary={result.summary}
+        {...result}
         onAgain={() => setScreen('setup')}
         onHistory={() => setScreen('history')}
       />

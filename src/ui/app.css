@@ -614,6 +614,76 @@ th {
   font-weight: 400;
 }
 
+/* Session report */
+
+.panel h3 {
+  margin: 14px 0 2px;
+  font-size: 0.95rem;
+}
+
+.panel .note,
+.panel summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.panel td {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.practise {
+  border: 1px solid var(--gold);
+}
+
+.practise ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.practise li {
+  margin-bottom: 8px;
+}
+
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 0 0 6px;
+}
+
+.rating dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.rating dd {
+  margin: 0;
+}
+
+.rating b {
+  font-size: 1.7rem;
+}
+
+.rating.overall b {
+  color: var(--gold);
+}
+
+.rating .change {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+.rating small {
+  display: block;
+  color: var(--muted);
+}
+
+.show-all {
+  width: 100%;
+  margin-top: 8px;
+}
+
 /* A laptop: use the width instead of one phone-sized column. */
 @media (min-width: 800px) {
   .page {
